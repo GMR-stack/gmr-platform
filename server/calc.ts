@@ -90,6 +90,62 @@ run();
 })();
 `;
 
+// 근로기준법 제11조·제60조, 같은 법 시행령 제7조·별표 1(상시 4명 이하 사업장은 제60조 미적용).
+export const LEAVE_JS = `
+function ymd2(s){var p=String(s).split("-");return{y:+p[0],m:+p[1],d:+p[2]};}
+function leaveDays(n){return Math.min(25,15+Math.floor((n-1)/2));}
+function calcLeave(i){
+  if(!i.start||!i.ref)return{error:"입사일과 기준일을 입력해 주세요."};
+  var s=ymd2(i.start),r=ymd2(i.ref);
+  if(isNaN(s.y)||isNaN(r.y)||(r.y*10000+r.m*100+r.d)<(s.y*10000+s.m*100+s.d))return{error:"기준일은 입사일보다 같거나 늦어야 합니다."};
+  if(!i.fivePlus)return{none:"상시 근로자가 4명 이하인 사업장에는 연차 유급휴가 규정(근로기준법 제60조)이 적용되지 않습니다."};
+  var n=r.y-s.y-((r.m*100+r.d)<(s.m*100+s.d)?1:0);
+  var months=(r.y-s.y)*12+(r.m-s.m)-(r.d<s.d?1:0);
+  var out={years:n,months:months};
+  var nextY=s.y+n+1;
+  var nd=new Date(Date.UTC(nextY,s.m-1,s.d));
+  out.next=nd.getUTCFullYear()+"-"+String(nd.getUTCMonth()+1).padStart(2,"0")+"-"+String(nd.getUTCDate()).padStart(2,"0");
+  if(n<1){
+    out.mode="first";
+    out.days=Math.max(0,Math.min(11,months-(i.missed||0)));
+    out.nextDays=15;
+    return out;
+  }
+  if(!i.att80){
+    out.mode="lt80";
+    out.nextDays=leaveDays(n+1);
+    return out;
+  }
+  out.mode="full";
+  out.days=leaveDays(n);
+  out.nextDays=leaveDays(n+1);
+  return out;
+}
+`;
+
+const LEAVE_PAGE_JS = `
+(function(){
+${LEAVE_JS}
+function n(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)||v<0?0:v;}
+function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+var refEl=document.getElementById("ref");if(!refEl.value)refEl.value=today();
+function run(){
+  var r=calcLeave({start:document.getElementById("start").value,ref:document.getElementById("ref").value,att80:document.getElementById("att").value==="1",fivePlus:document.getElementById("five").value==="1",missed:Math.floor(n("missed"))});
+  var out=document.getElementById("out");
+  document.getElementById("missBox").style.display="block";
+  if(r.error){out.innerHTML='<p class="sum">'+r.error+'</p>';return;}
+  if(r.none){out.innerHTML='<div class="sum"><b>'+r.none+'</b></div>';return;}
+  var h="";
+  if(r.mode==="first")h='<div class="sum"><b>입사 1년 미만: 지금까지 발생한 연차 '+r.days+'일</b><br>1개월 개근할 때마다 1일씩 생기며 최대 11일이고, 입사 1주년까지 쓰지 않으면 사라집니다. 입사 1주년('+r.next+')에는 출근율이 80% 이상이면 15일이 새로 생기고, 1년 미만에 쓴 연차를 이 15일에서 빼지 않습니다.</div>';
+  else if(r.mode==="full")h='<div class="sum"><b>근속 '+r.years+'년: 이번 1년 동안 사용할 연차 '+r.days+'일</b><br>다음 기념일('+r.next+')에는 '+r.nextDays+'일이 생깁니다. (직전 1년 출근율 80% 이상인 경우)</div>';
+  else h='<div class="sum"><b>직전 1년 출근율이 80% 미만이면 15일이 아니라 1개월 개근할 때마다 1일씩 생깁니다.</b><br>(최대 11일) 다음 기념일('+r.next+')에 출근율 80% 이상이면 '+r.nextDays+'일이 생깁니다.</div>';
+  out.innerHTML=h;
+}
+["start","ref","att","five","missed"].forEach(function(id){var e=document.getElementById(id);e.addEventListener("input",run);e.addEventListener("change",run);});
+run();
+})();
+`;
+
 const PAGE_JS = `
 (function(){
 ${INHERIT_JS}
@@ -129,8 +185,36 @@ export function registerCalc(app: Express, h: CalcHelpers) {
     if (h.skip(req)) return next();
     const body = `<h1>계산기</h1><p class="meta" style="margin-bottom:22px">법령 조문으로 확인한 공식으로 계산합니다. 입력한 값은 이 화면에서만 계산되고 저장·전송되지 않습니다.</p>
 <div class="grid" style="grid-template-columns:1fr"><a class="post" href="/calc/inheritance-tax"><span class="pill">돈·제도</span><b>상속세 계산기</b><span class="d">일괄공제·배우자공제를 반영해 예상 상속세를 계산합니다. 2026년 12월 기준.</span></a>
+<a class="post" href="/calc/leave-days"><span class="pill">일·노동</span><b>연차휴가 일수 계산기</b><span class="d">입사일과 기준일로 발생하는 연차 일수를 계산합니다. 2026년 12월 기준.</span></a>
 <a class="post" href="/calc/severance-pay"><span class="pill">일·노동</span><b>퇴직금 계산기</b><span class="d">재직기간과 최근 3개월 임금으로 예상 퇴직금을 계산합니다. 2026년 12월 기준.</span></a></div>`;
     h.send(res, 200, h.layout({ title: "계산기 | GMR", description: "법령 조문으로 확인한 공식으로 계산하는 상속세 등 생활 계산기 모음.", canonical: `${h.site}/calc`, body }));
+  });
+
+  app.get("/calc/leave-days", (req, res, next) => {
+    if (h.skip(req)) return next();
+    const rows = [
+      `<tr><td>1~2년</td><td>15일</td></tr>`,
+      ...[3, 5, 7, 9, 11, 13, 15, 17, 19].map((y) => `<tr><td>${y}~${y + 1}년</td><td>${15 + Math.floor((y - 1) / 2)}일</td></tr>`),
+      `<tr><td>21년 이상</td><td>25일</td></tr>`,
+    ];
+    const body = `${FORM_CSS}<h1>연차휴가 일수 계산기</h1><p class="meta">입사일과 기준일로 발생하는 연차 일수를 계산합니다. 2026년 12월 19일 확인 · 「근로기준법」 2026년 12월 10일 시행 기준</p>
+<div class="calc box">
+<div class="row"><div><label for="start">입사일</label><input id="start" type="date"></div><div><label for="ref">기준일<small>비워 두면 오늘</small></label><input id="ref" type="date"></div></div>
+<label for="five">상시 근로자가 5명 이상인 사업장인가요?</label><select id="five"><option value="1">예 (5명 이상)</option><option value="0">아니요 (4명 이하)</option></select>
+<label for="att">입사 1년이 지났다면, 직전 1년 출근율이 80% 이상인가요?<small>업무상 부상·질병 휴업, 출산 전후 휴가, 육아휴직 등은 출근한 것으로 봅니다. 1년 미만이면 무시됩니다.</small></label><select id="att"><option value="1">예 (80% 이상)</option><option value="0">아니요 (80% 미만)</option></select>
+<div id="missBox"><label for="missed">입사 1년 미만이라면, 개근하지 못한 달 수<small>1개월 개근해야 1일이 생깁니다. 모두 개근했다면 0</small></label><input id="missed" type="number" min="0" step="1" value="0"></div>
+</div>
+<div id="out"></div>
+<h2>근속연수별 연차는 며칠인가요?</h2>
+<table><thead><tr><th>근속 기간 (완료 연수)</th><th>1년 동안 사용할 연차</th></tr></thead><tbody>${rows.join("")}</tbody></table>
+<p class="meta">직전 1년 출근율이 80% 이상인 경우입니다. 25일이 한도입니다.</p>
+<h2>이 계산에 빠진 항목은 무엇인가요?</h2>
+<p>단시간근로자(시간 단위로 비례 계산), 미사용 연차수당, 연차 사용 촉진 제도, 회사 규정으로 정한 더 많은 연차, 회계연도 기준 부여 방식은 계산하지 않았습니다. 해당하면 회사나 고용노동부(1350)에 확인하세요. 연차는 1년 안에 쓰지 않으면 사라지지만, 회사의 책임으로 쓰지 못한 경우는 예외입니다.</p>
+<h2>어떤 조문으로 계산했나요?</h2>
+<p>「근로기준법」 제60조 제1항(1년간 80% 이상 출근 시 15일), 제2항(1년 미만이거나 출근율 80% 미만이면 1개월 개근 시 1일), 제4항(3년 이상이면 최초 1년을 초과하는 근속연수 매 2년에 1일 가산, 한도 25일), 제6항(업무상 부상 등은 출근으로 봄), 제7항(1년 안에 쓰지 않으면 소멸)을 기준으로 했습니다. 5명 이상 사업장 구분은 제11조와 같은 법 시행령 제7조·별표 1에 따른 것으로, 상시 4명 이하 사업장에는 제60조가 적용되지 않습니다.</p>
+<div class="src">참고용 계산이며 법적 효력이 없습니다. 실제 연차는 회사의 취업규칙과 근로계약, 고용노동부 상담으로 확인하세요.</div>
+<script>${LEAVE_PAGE_JS}</script>`;
+    h.send(res, 200, h.layout({ title: "연차휴가 일수 계산기 | GMR", description: "입사일과 기준일로 발생하는 연차휴가 일수를 계산합니다. 근로기준법 제60조 기준, 2026년 12월 확인.", canonical: `${h.site}/calc/leave-days`, body }));
   });
 
   app.get("/calc/severance-pay", (req, res, next) => {

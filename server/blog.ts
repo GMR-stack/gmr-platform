@@ -171,7 +171,7 @@ export function registerBlog(app: Express) {
     const body = `<section class="hero"><div class="wrap"><span class="tag">공식 자료로 확인합니다</span><h1>제도와 숫자,<br>원문까지 확인해서 쉽게 풀어 드립니다</h1><p>달라지는 제도·지원금, 숫자로 보는 생활, AI 사용법을 법령과 공식 통계로 확인해 정리합니다.</p><a class="btn" href="${BASE}">최신 글 보기</a><a class="btn2" href="/calc">계산기 바로가기</a></div></section>
 <div class="wrap"><div class="cols">
 <section class="sec"><h2>최근 글</h2>${ps.length ? `<div class="grid" style="grid-template-columns:1fr">${postItems(ps.slice(0, 3))}</div><a class="more" href="${BASE}">글 전체 보기 →</a>` : "<p>준비 중입니다.</p>"}</section>
-<section class="sec"><h2>계산기</h2><div class="grid" style="grid-template-columns:1fr"><a class="post" href="/calc/inheritance-tax"><span class="pill">돈·제도</span><b>상속세 계산기</b><span class="d">일괄공제·배우자공제를 반영해 예상 상속세를 계산합니다.</span></a><a class="post" href="/calc/severance-pay"><span class="pill">일·노동</span><b>퇴직금 계산기</b><span class="d">재직기간과 최근 3개월 임금으로 예상 퇴직금을 계산합니다.</span></a></div><a class="more" href="/calc">계산기 전체 보기 →</a></section>
+<section class="sec"><h2>계산기</h2><div class="grid" style="grid-template-columns:1fr"><a class="post" href="/calc/inheritance-tax"><span class="pill">돈·제도</span><b>상속세 계산기</b><span class="d">일괄공제·배우자공제를 반영해 예상 상속세를 계산합니다.</span></a><a class="post" href="/calc/leave-days"><span class="pill">일·노동</span><b>연차휴가 일수 계산기</b><span class="d">입사일과 기준일로 발생하는 연차 일수를 계산합니다.</span></a><a class="post" href="/calc/severance-pay"><span class="pill">일·노동</span><b>퇴직금 계산기</b><span class="d">재직기간과 최근 3개월 임금으로 예상 퇴직금을 계산합니다.</span></a></div><a class="more" href="/calc">계산기 전체 보기 →</a></section>
 </div>
 <section class="sec" id="services"><h2>서비스</h2><a class="svc" href="/cardlogue" style="text-decoration:none;color:inherit"><img src="/cardlogue-icon.png" alt="Cardlogue"><div><b>Cardlogue</b><p>명함을 찍으면 AI가 정리해 주는 명함 스캐너, 팀 명함첩.</p><span class="more" style="margin:0">Cardlogue 알아보기 →</span></div></a></section>
 <section class="sec"><h2>GMR은 어떤 곳인가요?</h2><p>GMR은 생활에 필요한 제도와 숫자를 법령·공식 통계로 확인해 정리하고, 그 근거로 계산기와 앱 서비스를 만듭니다. 글마다 확인한 자료와 날짜를 적습니다. <a href="/about">자세히 보기</a></p></section></div>`;
@@ -289,6 +289,7 @@ export function registerBlog(app: Express) {
       `  <url><loc>${SITE}/calc</loc></url>`,
       `  <url><loc>${SITE}/calc/inheritance-tax</loc></url>`,
       `  <url><loc>${SITE}/calc/severance-pay</loc></url>`,
+      `  <url><loc>${SITE}/calc/leave-days</loc></url>`,
       posts.length ? `  <url><loc>${SITE}${BASE}</loc></url>` : "",
       ...Object.keys(PILLARS).filter((k) => posts.some((p) => p.pillar === k)).map((k) => `  <url><loc>${SITE}${BASE}/topic/${k}</loc></url>`),
       ...posts.map((p) => `  <url><loc>${SITE}${BASE}/${p.slug}</loc><lastmod>${p.updated}</lastmod></url>`),
