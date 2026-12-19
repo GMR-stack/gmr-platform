@@ -3,6 +3,7 @@ import fs from "fs";
 import path from "path";
 import { marked } from "marked";
 import { registerCalc } from "./calc";
+import { registerBenefits } from "./benefits";
 
 // Korean blog served as plain server-rendered HTML under /ko/blog.
 // Self-contained on purpose: no React bundle, no shared page files, no DB.
@@ -116,7 +117,7 @@ blockquote{margin:16px 0;padding:6px 16px;border-left:4px solid var(--ac);backgr
 .draft{background:#fff3cd;padding:2px 8px;border-radius:6px;font-size:13px;margin-left:8px}
 footer{background:#10202b;color:#a9b6c2;margin-top:56px;font-size:14px}footer .wrap{padding-top:32px;padding-bottom:32px}
 footer a{color:#d3dde6;text-decoration:none;margin-right:14px}footer b{color:#fff;font-size:17px}
-@media(max-width:560px){.hero h1{font-size:32px}.hero .wrap{padding-top:48px;padding-bottom:44px}nav.top{gap:14px;font-size:14px}}
+@media(max-width:560px){.hero h1{font-size:32px}.hero .wrap{padding-top:48px;padding-bottom:44px}nav.top{gap:10px;font-size:13px}nav.top a{white-space:nowrap}}
 `;
 
 function layout(opts: { title: string; description: string; canonical: string; body: string; jsonLd?: object; noindex?: boolean; ogType?: string; wide?: boolean }): string {
@@ -129,7 +130,7 @@ function layout(opts: { title: string; description: string; canonical: string; b
 <link rel="icon" href="/gmr-logo.jpg"><link rel="canonical" href="${opts.canonical}"><link rel="alternate" type="application/rss+xml" title="GMR 블로그" href="${BASE}/rss.xml">${opts.noindex ? '<meta name="robots" content="noindex">' : ""}
 <meta property="og:type" content="${opts.ogType || "website"}"><meta property="og:locale" content="ko_KR"><meta property="og:title" content="${t}"><meta property="og:description" content="${d}"><meta property="og:url" content="${opts.canonical}">
 <style>${CSS}</style>${ld}</head><body>
-<div class="hd"><div><a class="logo" href="/"><img src="/gmr-logo.jpg" alt="GMR" width="34" height="34">GMR</a><nav class="top"><a href="${BASE}">블로그</a><a href="/calc">계산기</a><a href="/#services">서비스</a><a href="/about">소개</a><a href="/contact">문의</a></nav></div></div>
+<div class="hd"><div><a class="logo" href="/"><img src="/gmr-logo.jpg" alt="GMR" width="34" height="34">GMR</a><nav class="top"><a href="${BASE}">블로그</a><a href="/calc">계산기</a><a href="/benefits">혜택 찾기</a><a href="/#services">서비스</a><a href="/about">소개</a><a href="/contact">문의</a></nav></div></div>
 ${opts.wide ? opts.body : `<main>${opts.body}</main>`}
 <footer><div class="wrap"><b>GMR</b> · Global Market Radar<br>글마다 확인한 날짜와 출처를 적습니다. 내용이 바뀌면 글을 고치거나 내립니다.<br><br><a href="/about">소개</a><a href="/contact">문의</a><a href="/privacy">개인정보처리방침</a><a href="/terms">이용약관</a></div></footer>
 </body></html>`;
@@ -160,6 +161,7 @@ export function registerBlog(app: Express) {
   const skipOnCardlogueHost = (req: Request) => req.hostname === CARDLOGUE_ONLY_HOST;
 
   registerCalc(app, { layout, send, skip: skipOnCardlogueHost, site: SITE });
+  registerBenefits(app, { layout, send, skip: skipOnCardlogueHost, site: SITE });
 
   const recent = () => loadPosts().filter((p) => !p.draft).slice(0, 6);
   const postItems = (ps: Post[]) =>
