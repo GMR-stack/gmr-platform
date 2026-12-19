@@ -61,6 +61,7 @@ export function registerBenefits(app: Express, h: BenefitsHelpers) {
 .bf .tabs a.on{background:var(--ac);border-color:var(--ac);color:#fff}
 .bf form.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:18px}
 .bf form.f input,.bf form.f select{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff}
+.bf form.f .sr{grid-column:1/-1;display:flex;gap:10px}.bf form.f .sr input{flex:1;padding:16px 18px;font-size:18px;border:2px solid var(--ac);border-radius:12px}.bf form.f .sr button{padding:0 30px;font-size:17px;border-radius:12px}
 .bf form.f button{padding:10px 16px;border:0;border-radius:8px;background:var(--ac);color:#fff;font-weight:700;cursor:pointer}
 .bf .item{display:block;border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:12px;text-decoration:none;color:inherit;background:#fff;transition:.15s}
 .bf .item:hover{border-color:var(--ac);box-shadow:0 6px 20px rgba(20,86,184,.12)}
@@ -146,13 +147,13 @@ export function registerBenefits(app: Express, h: BenefitsHelpers) {
     const whoOpts = tab === "people"
       ? [opt("", whoQ, "전체(개인·가구)"), opt("개인", whoQ, "개인"), opt("가구", whoQ, "가구")]
       : [opt("", whoQ, "전체(사업자)"), opt("소상공인", whoQ, "소상공인"), opt("창업", whoQ, "창업·벤처"), opt("법인", whoQ, "법인·단체")];
-    const fieldOpts = [opt("", fieldQ, "모든 분야"), ...[...fields.entries()].sort((a, b) => b[1] - a[1]).map(([f, n]) => opt(f, fieldQ, `${f} (${n})`))];
+    const fieldOpts = [opt("", fieldQ, "모든 분야"), ...[...fields.entries()].sort((a, b) => b[1] - a[1]).map(([f, n]) => opt(f, fieldQ))];
     const regionOpts = [opt("", regionQ, "전국 전체"), ...REGIONS.map((r) => opt(r, regionQ))];
     const filtered = base.toString() !== "" && base.toString() !== "tab=biz";
     const title = tab === "people" ? "정부 혜택 찾기 (개인·가구)" : "정부 지원사업 찾기 (소상공인·창업·기업)";
     const body = `${css}<div class="bf"><h1>정부 혜택 찾기</h1><p class="meta">공식 공개 데이터(정부24 보조금24, 기업마당)를 모아 조건별로 찾아 봅니다. ${fetched ? `${esc(fetched)} 기준.` : ""} 신청 자격과 금액은 반드시 공식 안내에서 다시 확인하세요.</p>
 <div class="tabs"><a class="${tab === "people" ? "on" : ""}" href="/benefits">개인·가구</a><a class="${tab === "biz" ? "on" : ""}" href="/benefits?tab=biz">사업자·창업</a></div>
-<form class="f" method="get" action="/benefits">${tab === "biz" ? '<input type="hidden" name="tab" value="biz">' : ""}<select name="who" aria-label="대상">${whoOpts.join("")}</select><select name="field" aria-label="분야">${fieldOpts.join("")}</select><select name="region" aria-label="지역">${regionOpts.join("")}</select><input name="q" value="${esc(q)}" placeholder="검색어 (예: 출산, 청년)" maxlength="40"><label class="sm" style="display:flex;align-items:center;gap:6px"><input type="checkbox" name="closed" value="1"${showClosed ? " checked" : ""} style="width:auto">마감 포함</label><button type="submit">찾기</button></form>
+<form class="f" method="get" action="/benefits">${tab === "biz" ? '<input type="hidden" name="tab" value="biz">' : ""}<select name="who" aria-label="대상">${whoOpts.join("")}</select><select name="field" aria-label="분야">${fieldOpts.join("")}</select><select name="region" aria-label="지역">${regionOpts.join("")}</select><label class="sm" style="display:flex;align-items:center;gap:6px"><input type="checkbox" name="closed" value="1"${showClosed ? " checked" : ""} style="width:auto">마감 포함</label><div class="sr"><input name="q" value="${esc(q)}" placeholder="검색어를 입력하세요 (예: 출산, 청년, 월세)" maxlength="40" aria-label="검색어"><button type="submit">검색</button></div></form>
 <p class="sm">${sorted.length.toLocaleString("ko-KR")}건 ${tab === "biz" ? "· 마감이 가까운 순" : "· 조회수 순"}${regionQ ? ` · ${esc(regionQ)} 지역과 전국 대상 혜택` : ""}</p>
 ${slice.length ? slice.map((x) => card(x, today)).join("") : "<p>조건에 맞는 항목이 없습니다. 조건을 줄여 보세요.</p>"}${pager(base, p, pages)}
 <div class="note">이 목록은 정부·지자체가 공개한 정보를 그대로 모은 것이며, 개별 자격 판정이 아닙니다. 소득·재산·거주지 같은 요건과 최신 내용은 각 항목의 공식 안내 링크에서 확인하세요.</div></div>`;
