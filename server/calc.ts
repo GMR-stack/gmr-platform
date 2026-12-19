@@ -123,6 +123,70 @@ function calcLeave(i){
 }
 `;
 
+// 상속세 및 증여세법 제26조(세율), 제47조, 제53조, 제53조의2, 제55~58조, 제69조 제2항.
+export const GIFT_JS = `
+var GL={spouse:6e8,parent:5e7,parentMinor:2e7,child:5e7,other:1e7,none:0};
+function giftTax(b){
+  if(b<5e5)return 0;
+  if(b<=1e8)return b*0.1;
+  if(b<=5e8)return 1e7+(b-1e8)*0.2;
+  if(b<=1e9)return 9e7+(b-5e8)*0.3;
+  if(b<=3e9)return 2.4e8+(b-1e9)*0.4;
+  return 1.04e9+(b-3e9)*0.5;
+}
+function calcGift(i){
+  var gift=i.gift||0,debt=Math.min(i.debt||0,gift),prior=i.prior||0;
+  var limit=GL[i.rel];if(limit===undefined)return{error:"증여자와의 관계를 선택해 주세요."};
+  if(gift<=0)return{error:"증여받은 재산 가액을 입력해 주세요."};
+  var skip=!!i.skip;
+  if(skip&&prior>0)return{error:"세대를 건너뛴 증여에 10년 안 이전 증여가 겹치면 할증과 합산 계산이 복잡해 이 계산기로는 계산하지 않습니다. 세무사 또는 국세청 홈택스 모의계산으로 확인해 주세요."};
+  var base=gift-debt+(prior>=1e7?prior:0);
+  var used=Math.min(prior,limit);
+  var ded=Math.min(Math.max(0,limit-used),base);
+  var mb=0;
+  if(i.marriage&&(i.rel==="parent"||i.rel==="parentMinor")){mb=Math.min(Math.max(0,1e8-(i.mbUsed||0)),base-ded);}
+  var taxable=Math.max(0,base-ded-mb);
+  var tax=giftTax(taxable);
+  var surcharge=0,rate=0;
+  if(skip){rate=(i.minor&&gift>2e9)?0.4:0.3;surcharge=tax*rate;}
+  var priorTaxable=prior>=1e7?Math.max(0,prior-limit):0;
+  var priorTax=giftTax(priorTaxable);
+  var credit=0;
+  if(priorTax>0&&taxable>0)credit=Math.min(priorTax,tax*priorTaxable/taxable);
+  var net=tax+surcharge-credit;
+  var filed=net*0.97;
+  return{base:base,ded:ded,mb:mb,taxable:taxable,tax:tax,surcharge:surcharge,rate:rate,credit:credit,net:net,filed:filed,addPrior:prior>=1e7};
+}
+`;
+
+const GIFT_PAGE_JS = `
+(function(){
+${GIFT_JS}
+function won(v){return Math.round(v);}
+function man(v){var m=Math.floor(won(v)/10000);return m.toLocaleString("ko-KR")+"만 원";}
+function n(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)||v<0?0:v;}
+function run(){
+  var rel=document.getElementById("rel").value;
+  var r=calcGift({rel:rel,gift:n("gift")*1e4,debt:n("debt")*1e4,prior:n("prior")*1e4,marriage:document.getElementById("mar").checked,mbUsed:n("mbUsed")*1e4,skip:document.getElementById("skip").checked,minor:document.getElementById("minor").checked});
+  var out=document.getElementById("out");
+  document.getElementById("marBox").style.display=(rel==="parent"||rel==="parentMinor")?"block":"none";
+  if(r.error){out.innerHTML='<p class="sum">'+r.error+'</p>';return;}
+  var filed=document.getElementById("filed").checked;
+  var h='<div class="sum"><b>예상 증여세 약 '+man(filed?r.filed:r.net)+'</b>'+(filed?' (기한 안에 신고해 3% 공제를 받는 경우)':' (신고세액공제 없음)')+'</div>';
+  h+='<table><tbody><tr><td>증여세 과세가액'+(r.addPrior?' (10년 안 이전 증여 합산)':'')+'</td><td>'+man(r.base)+'</td></tr><tr><td>증여재산공제</td><td>-'+man(r.ded)+'</td></tr>';
+  if(r.mb>0)h+='<tr><td>혼인·출산 증여재산공제</td><td>-'+man(r.mb)+'</td></tr>';
+  h+='<tr><td>과세표준</td><td>'+man(r.taxable)+'</td></tr><tr><td>산출세액</td><td>'+man(r.tax)+'</td></tr>';
+  if(r.surcharge>0)h+='<tr><td>세대를 건너뛴 증여 할증 ('+Math.round(r.rate*100)+'%)</td><td>+'+man(r.surcharge)+'</td></tr>';
+  if(r.credit>0)h+='<tr><td>이전 증여에 낸 세금 공제</td><td>-'+man(r.credit)+'</td></tr>';
+  h+='<tr><td>신고세액공제 전 세액</td><td>'+man(r.net)+'</td></tr></tbody></table>';
+  if(r.taxable>0&&r.taxable<5e5)h+='<p class="meta">과세표준이 50만 원 미만이라 증여세가 부과되지 않습니다.</p>';
+  out.innerHTML=h;
+}
+["rel","gift","debt","prior","mar","mbUsed","skip","minor","filed"].forEach(function(id){var e=document.getElementById(id);e.addEventListener("input",run);e.addEventListener("change",run);});
+run();
+})();
+`;
+
 const LEAVE_PAGE_JS = `
 (function(){
 ${LEAVE_JS}
@@ -185,9 +249,36 @@ export function registerCalc(app: Express, h: CalcHelpers) {
     if (h.skip(req)) return next();
     const body = `<h1>계산기</h1><p class="meta" style="margin-bottom:22px">법령 조문으로 확인한 공식으로 계산합니다. 입력한 값은 이 화면에서만 계산되고 저장·전송되지 않습니다.</p>
 <div class="grid" style="grid-template-columns:1fr"><a class="post" href="/calc/inheritance-tax"><span class="pill">돈·제도</span><b>상속세 계산기</b><span class="d">일괄공제·배우자공제를 반영해 예상 상속세를 계산합니다. 2026년 12월 기준.</span></a>
+<a class="post" href="/calc/gift-tax"><span class="pill">돈·제도</span><b>증여세 계산기</b><span class="d">증여재산공제와 10년 합산을 반영해 예상 증여세를 계산합니다. 2026년 12월 기준.</span></a>
 <a class="post" href="/calc/leave-days"><span class="pill">일·노동</span><b>연차휴가 일수 계산기</b><span class="d">입사일과 기준일로 발생하는 연차 일수를 계산합니다. 2026년 12월 기준.</span></a>
 <a class="post" href="/calc/severance-pay"><span class="pill">일·노동</span><b>퇴직금 계산기</b><span class="d">재직기간과 최근 3개월 임금으로 예상 퇴직금을 계산합니다. 2026년 12월 기준.</span></a></div>`;
     h.send(res, 200, h.layout({ title: "계산기 | GMR", description: "법령 조문으로 확인한 공식으로 계산하는 상속세 등 생활 계산기 모음.", canonical: `${h.site}/calc`, body }));
+  });
+
+  app.get("/calc/gift-tax", (req, res, next) => {
+    if (h.skip(req)) return next();
+    const body = `${FORM_CSS}<h1>증여세 계산기</h1><p class="meta">증여재산공제와 10년 합산을 반영해 예상 증여세를 계산합니다. 2026년 12월 19일 확인 · 「상속세 및 증여세법」 2026년 1월 2일 시행 기준</p>
+<div class="calc box">
+<label for="rel">증여한 사람과 받는 사람의 관계</label><select id="rel"><option value="parent">부모·조부모 등 직계존속 → 성인 자녀·손주</option><option value="parentMinor">직계존속 → 미성년 자녀·손주</option><option value="spouse">배우자</option><option value="child">자녀 등 직계비속 → 부모 (거꾸로 증여)</option><option value="other">그 밖의 친족 (4촌 이내 혈족, 3촌 이내 인척)</option><option value="none">친족이 아닌 사람 (공제 없음)</option></select>
+<label for="gift">이번에 증여받은 재산 가액 (만 원)</label><input id="gift" type="number" min="0" step="100" value="10000">
+<label for="debt">함께 넘겨받은 채무 (만 원)<small>전세보증금·대출 등. 배우자나 직계존비속끼리의 부담부증여는 채무를 넘겨받지 않은 것으로 추정되어, 국가·지방자치단체 채무 등 객관적으로 인정되는 경우만 뺍니다. 모르면 0</small></label><input id="debt" type="number" min="0" step="100" value="0">
+<label for="prior">10년 안에 같은 사람에게서 받은 이전 증여액 (만 원)<small>증여자가 직계존속이면 그 배우자가 준 것도 합칩니다. 이전 증여는 1건이고, 그때 공제를 한도까지 받았다고 가정합니다. 없으면 0</small></label><input id="prior" type="number" min="0" step="100" value="0">
+<div id="marBox" style="display:block"><label class="ck"><input id="mar" type="checkbox"> 혼인일 전후 2년 안 또는 자녀 출생·입양 후 2년 안에 받는 증여입니다 (혼인·출산 공제 1억 원)</label>
+<label for="mbUsed">이미 받은 혼인·출산 공제액 (만 원)<small>혼인과 출산 공제를 합쳐 평생 1억 원 한도입니다. 처음이면 0</small></label><input id="mbUsed" type="number" min="0" step="100" value="0"></div>
+<label class="ck"><input id="skip" type="checkbox"> 자녀를 건너뛰고 손주 등에게 증여합니다 (세대를 건너뛴 증여)</label>
+<label class="ck"><input id="minor" type="checkbox"> 받는 사람이 미성년자입니다 (세대를 건너뛴 증여에서 20억 원 초과 시 할증 40%)</label>
+<label class="ck"><input id="filed" type="checkbox" checked> 기한 안에 신고해 신고세액공제 3%를 받는다</label>
+</div>
+<div id="out"></div>
+<h2>관계별 증여재산공제는 얼마인가요?</h2>
+<table><thead><tr><th>증여한 사람</th><th>10년 동안 공제</th></tr></thead><tbody><tr><td>배우자</td><td>6억 원</td></tr><tr><td>직계존속 (성인 자녀가 받을 때)</td><td>5천만 원</td></tr><tr><td>직계존속 (미성년 자녀가 받을 때)</td><td>2천만 원</td></tr><tr><td>직계비속</td><td>5천만 원</td></tr><tr><td>그 밖의 친족</td><td>1천만 원</td></tr></tbody></table>
+<h2>이 계산에 빠진 항목은 무엇인가요?</h2>
+<p>재산의 평가(시가·기준시가 산정), 감정평가수수료, 비거주자 증여, 가업승계·창업자금 등 특례, 증여받은 재산을 신고기한 안에 돌려준 경우, 증여자별로 여러 건의 이전 증여가 있는 경우, 사망한 자녀를 대신해 손주가 받는 경우(할증 제외), 외국 납부세액공제, 취득세 등 다른 세금은 계산하지 않았습니다. 해당하면 세무사나 국세청(126)에 확인하세요.</p>
+<h2>어떤 조문으로 계산했나요?</h2>
+<p>「상속세 및 증여세법」 제47조(증여세 과세가액, 10년 안 동일인 증여 1천만 원 이상이면 합산, 부담부증여 채무), 제53조(증여재산 공제), 제53조의2(혼인·출산 증여재산 공제 1억 원), 제55조(과세표준, 50만 원 미만 부과 안 함), 제56조·제26조(세율), 제57조(세대를 건너뛴 증여 할증 30%, 미성년자에게 20억 원 초과 증여하면 40%), 제58조(이전 증여에 낸 세액 공제), 제69조 제2항(신고세액공제 3%)을 기준으로 했습니다.</p>
+<div class="src">참고용 계산이며 법적 효력이 없습니다. 실제 신고는 국세청 홈택스나 세무사로 확인하세요.</div>
+<script>${GIFT_PAGE_JS}</script>`;
+    h.send(res, 200, h.layout({ title: "증여세 계산기 | GMR", description: "증여재산공제와 10년 합산을 반영해 예상 증여세를 계산합니다. 상속세 및 증여세법 기준, 2026년 12월 확인.", canonical: `${h.site}/calc/gift-tax`, body }));
   });
 
   app.get("/calc/leave-days", (req, res, next) => {
