@@ -156,7 +156,7 @@ export function registerHolidayCalc(app: Express, h: CalcHelpers, relatedBox: (s
     const js = PAGE_JS.replace("__HOL__", () => JSON.stringify(hol));
     const yearOpts = HOL_YEARS.map((y, i) => `<option value="${y}"${i === 0 ? " selected" : ""}>${y}년</option>`).join("");
     const kOpts = Array.from({ length: 11 }, (_, i) => `<option value="${i}"${i === 3 ? " selected" : ""}>${i === 0 ? "연차 안 쓰고" : i + "일"}</option>`).join("");
-    const body = `${formCss}<h1>연휴·연차 붙여 쓰기 계산기</h1><p class="meta">연차를 며칠 쓰면 공휴일과 주말이 이어져 얼마나 길게 쉴 수 있는지 계산합니다. ${HOL_CHECKED} 확인 · 한국천문연구원 특일 정보와 「관공서의 공휴일에 관한 규정」 기준</p>
+    const body = `${formCss}<h1>연휴·연차 붙여 쓰기 계산기</h1><p class="meta">연차를 며칠 쓰면 공휴일과 주말이 이어져 얼마나 길게 쉴 수 있는지 계산합니다. ${HOL_CHECKED} 확인 · 「관공서의 공휴일에 관한 규정」 기준</p>
 <div class="calc box">
 <div class="row"><div><label for="yr">연도</label><select id="yr">${yearOpts}</select></div><div><label for="k">쓸 수 있는 연차 일수</label><select id="k">${kOpts}</select></div></div>
 <label class="ck"><input id="sat" type="checkbox"> 토요일에도 일합니다<small style="font-weight:400;margin:0">체크하면 토요일도 연차를 써야 쉬는 날로 계산합니다.</small></label>
@@ -164,9 +164,7 @@ export function registerHolidayCalc(app: Express, h: CalcHelpers, relatedBox: (s
 <div id="out"></div>
 <h2>이 계산에서 정한 기준은 무엇인가요?</h2>
 <p>토요일·일요일과 공휴일(대체공휴일 포함)을 쉬는 날로 보고, 그 사이의 평일에 연차를 붙이는 방식으로 가장 길게 이어지는 구간을 찾습니다. 공휴일이 한 번도 끼지 않는 구간(주말에 연차만 붙인 경우)은 보여 주지 않습니다. 연차를 쓸 수 있는 날짜와 일수는 회사의 승인과 연차 잔여일에 따라 달라집니다. 내 연차가 며칠인지는 <a href="/calc/leave-days">연차휴가 일수 계산기</a>에서 확인하세요.</p>
-<h2>공휴일 날짜는 어디서 가져왔나요?</h2>
-<p>한국천문연구원 특일 정보(공공데이터포털 오픈API)의 휴일 날짜를 ${HOL_CHECKED}에 내려받았습니다. 설날·추석 연휴와 대체공휴일은 「관공서의 공휴일에 관한 규정」 제3조에 따라 이 자료에 이미 날짜로 들어 있습니다. 정부가 임시공휴일을 새로 지정하면 날짜가 바뀔 수 있으니, 중요한 일정은 발표를 한 번 더 확인하세요.</p>
-<div class="src">참고용 계산이며 법적 효력이 없습니다. 근로자의 공휴일 유급휴일 적용 여부는 사업장 규모와 근로계약에 따라 다를 수 있습니다. 고용노동부(1350)에 확인하세요.</div>
+<div class="src">참고용 계산이며 법적 효력이 없습니다. 정부가 임시공휴일을 새로 지정하면 날짜가 달라질 수 있습니다. 근로자의 공휴일 유급휴일 적용 여부는 사업장 규모와 근로계약에 따라 다를 수 있습니다. 고용노동부(1350)에 확인하세요.</div>
 <script>${js}</script>`;
     h.send(res, 200, h.layout({ title: "연휴·연차 붙여 쓰기 계산기 | GMR", description: `연차를 며칠 쓰면 공휴일과 주말이 이어져 얼마나 길게 쉴 수 있는지 계산합니다. ${HOL_YEARS.join("·")}년 공휴일·대체공휴일 반영, ${HOL_CHECKED} 확인.`, canonical: `${h.site}/calc/holiday-leave`, body: body + relatedBox("holiday-leave") }));
   });
