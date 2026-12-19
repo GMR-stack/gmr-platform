@@ -14,10 +14,12 @@ const UI_CAP = 113500;
 // ── 계산기 목록(주제별 그룹, 관련 링크) ──
 export interface CalcInfo { slug: string; title: string; group: "일·노동" | "돈·제도"; desc: string; featured?: boolean; related: { label: string; href: string }[] }
 export const CALC_LIST: CalcInfo[] = [
-  { slug: "weekly-holiday-pay", title: "주휴수당 계산기", group: "일·노동", desc: "시급·월급과 주 근로시간으로 주휴수당과 최저임금 충족 여부를 계산합니다.", featured: true,
+  { slug: "weekly-holiday-pay", title: "주휴수당 계산기", group: "일·노동", desc: "시급·월급과 주 근로시간으로 주휴수당과 최저임금 충족 여부를 계산합니다.",
     related: [{ label: "연차휴가 일수 계산기", href: "/calc/leave-days" }, { label: "퇴직금 계산기", href: "/calc/severance-pay" }] },
   { slug: "unemployment-benefit", title: "실업급여(구직급여) 계산기", group: "일·노동", desc: "이직 전 임금과 나이·가입기간으로 1일 금액과 받을 수 있는 일수를 계산합니다.", featured: true,
     related: [{ label: "구직급여 신청 안내(혜택 찾기)", href: "/benefits/i/gSD0000015536" }, { label: "실업크레딧: 연금보험료 75% 지원", href: "/benefits/i/gB55201500004" }, { label: "국민취업지원제도", href: "/benefits/i/g149200005007" }, { label: "퇴직금 계산기", href: "/calc/severance-pay" }] },
+  { slug: "parental-leave-pay", title: "육아휴직급여 계산기", group: "일·노동", desc: "월 통상임금과 휴직 기간으로 월별 예상 육아휴직 급여를 계산합니다.", featured: true,
+    related: [{ label: "육아휴직급여 신청 안내(혜택 찾기)", href: "/benefits/i/g999000000008" }, { label: "출산전후휴가 급여 안내(혜택 찾기)", href: "/benefits/i/gWII000001460" }, { label: "아동수당", href: "/benefits/i/g135200000120" }, { label: "연차휴가 일수 계산기", href: "/calc/leave-days" }] },
   { slug: "leave-days", title: "연차휴가 일수 계산기", group: "일·노동", desc: "입사일과 기준일로 발생하는 연차 일수를 계산합니다.", featured: false,
     related: [{ label: "대체공휴일은 어떤 경우에 생기나요?", href: "/ko/blog/substitute-holiday" }, { label: "주휴수당 계산기", href: "/calc/weekly-holiday-pay" }, { label: "육아휴직급여 안내(혜택 찾기)", href: "/benefits/i/g999000000008" }] },
   { slug: "severance-pay", title: "퇴직금 계산기", group: "일·노동", desc: "재직기간과 최근 3개월 임금으로 예상 퇴직금을 계산합니다.",
@@ -383,6 +385,87 @@ run();
 })();
 `;
 
+
+// 고용보험법 제70조, 같은 법 시행령 제95조·제95조의3(월별 지급액), 제98조(감액), 남녀고용평등법 제19조. 2026년 12월 현행 기준.
+export const PL_JS = `
+function plUtc(s){var a=s.split("-");return Date.UTC(+a[0],+a[1]-1,+a[2]);}
+function plAddMonths(t,m){var d=new Date(t),y=d.getUTCFullYear(),mo=d.getUTCMonth()+m,day=d.getUTCDate();var last=new Date(Date.UTC(y,mo+1,0)).getUTCDate();return Date.UTC(y,mo,Math.min(day,last));}
+function plIso(t){var d=new Date(t);return d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0")+"-"+String(d.getUTCDate()).padStart(2,"0");}
+function plClamp(v,lo,hi){return v>hi?hi:(v<lo?lo:v);}
+var PL_LOW=700000;
+var PL_BOTH_CAP=[2500000,2500000,3000000,3500000,4000000,4500000];
+function plMonthly(type,k,wage){
+  if(type==="both"&&k<=6)return{amt:plClamp(wage,PL_LOW,PL_BOTH_CAP[k-1]),cap:PL_BOTH_CAP[k-1],rate:100};
+  if(k<=3){var c=type==="single"?3000000:2500000;return{amt:plClamp(wage,PL_LOW,c),cap:c,rate:100};}
+  if(k<=6)return{amt:plClamp(wage,PL_LOW,2000000),cap:2000000,rate:100};
+  return{amt:plClamp(wage*0.8,PL_LOW,1600000),cap:1600000,rate:80};
+}
+function calcPL(i){
+  var DAY=86400000;
+  if(!(i.wage>0))return{error:"월 통상임금을 입력해 주세요."};
+  if(!i.start||!i.end)return{error:"육아휴직 시작일과 종료일을 입력해 주세요."};
+  var s=plUtc(i.start),e=plUtc(i.end);
+  if(isNaN(s)||isNaN(e))return{error:"날짜를 확인해 주세요."};
+  if(e<s)return{error:"종료일이 시작일보다 빠릅니다."};
+  var days=Math.round((e-s)/DAY)+1;
+  if(e>plAddMonths(s,18)-DAY)return{error:"육아휴직은 1년(추가 요건을 갖추면 최대 1년 6개월)까지입니다. 기간을 다시 확인해 주세요."};
+  var rows=[],total=0,k=1;
+  while(true){
+    var bs=plAddMonths(s,k-1),be=plAddMonths(s,k)-DAY;
+    if(bs>e)break;
+    var m=plMonthly(i.type,k,i.wage);
+    var full=e>=be,used=full?Math.round((be-bs)/DAY)+1:Math.round((e-bs)/DAY)+1,bd=Math.round((be-bs)/DAY)+1;
+    var amt=full?m.amt:m.amt*used/bd;
+    rows.push({k:k,from:plIso(bs),to:plIso(full?be:e),full:full,used:used,bd:bd,monthly:m.amt,cap:m.cap,rate:m.rate,amt:Math.round(amt),low:m.amt===PL_LOW&&((m.rate===100?i.wage:i.wage*0.8)<PL_LOW),capped:(m.rate===100?i.wage:i.wage*0.8)>m.cap});
+    total+=Math.round(amt);k++;
+  }
+  var out={days:days,rows:rows,total:total,months:rows.length,over1y:e>plAddMonths(s,12)-DAY,short:days<30};
+  if(i.type==="both"&&i.birth){
+    var b=plUtc(i.birth);
+    if(!isNaN(b)&&e>plAddMonths(b,18)-DAY)out.birthWarn=true;
+  }
+  return out;
+}
+`;
+
+const PL_PAGE_JS = `
+(function(){
+${PL_JS}
+function won(v){return Math.round(v).toLocaleString("ko-KR")+"원";}
+function g(id){return document.getElementById(id).value;}
+function man(v){return (v/10000).toLocaleString("ko-KR")+"만원";}
+function setDefaults(){
+  var t=new Date(),y=t.getFullYear(),m=t.getMonth();
+  var s=new Date(Date.UTC(y,m,t.getDate())),e=new Date(Date.UTC(y,m+6,t.getDate()-1));
+  document.getElementById("st").value=plIso(s.getTime());
+  document.getElementById("en").value=plIso(e.getTime());
+}
+function run(){
+  var type=g("type");
+  document.getElementById("birthWrap").style.display=type==="both"?"block":"none";
+  var r=calcPL({type:type,wage:parseFloat(g("wage"))||0,start:g("st"),end:g("en"),birth:g("birth")});
+  var out=document.getElementById("out");
+  if(r.error){out.innerHTML='<p class="sum">'+r.error+'</p>';return;}
+  var h='<div class="sum"><b>예상 육아휴직 급여 합계 '+won(r.total)+'</b><br>휴직 '+r.days+'일('+r.months+'개월 구간) 동안 월별로 계산해 더한 금액입니다. 본인 한 사람 기준입니다.</div>';
+  if(r.short)h+='<div class="sum"><b>휴직 기간이 30일보다 짧습니다.</b><br>육아휴직 급여는 육아휴직을 30일 이상 부여받은 경우(남녀고용평등법 제19조제6항의 육아휴직은 7일 이상)에 지급합니다. 해당 여부를 고용센터에서 확인하세요.</div>';
+  if(r.over1y)h+='<div class="sum"><b>휴직 기간이 1년을 넘습니다.</b><br>1년을 넘겨 최대 6개월 더 쓰려면 같은 자녀에 대해 부모가 모두 3개월 이상 육아휴직을 썼거나, 한부모이거나, 장애아동의 부모여야 합니다(남녀고용평등법 제19조제2항).</div>';
+  if(r.birthWarn)h+='<div class="sum"><b>휴직 종료일이 자녀 출생 후 18개월을 넘습니다.</b><br>부모 모두 사용 특례는 자녀 출생 후 18개월이 될 때까지 부모가 모두 육아휴직을 하는 경우에 적용됩니다(시행령 제95조의3 제1항). 18개월 뒤의 기간은 일반 기준으로 계산하세요.</div>';
+  h+='<table><thead><tr><th>구간</th><th>기간</th><th>월 지급 기준</th><th>예상 지급액</th></tr></thead><tbody>';
+  r.rows.forEach(function(x){
+    var base=x.rate===80?"통상임금의 80%":"통상임금 100%";
+    var note=x.capped?" (상한 "+man(x.cap)+" 적용)":(x.low?" (하한 70만원 적용)":"");
+    var part=x.full?"":" · "+x.bd+"일 중 "+x.used+"일분";
+    h+='<tr><td>'+x.k+'개월째</td><td>'+x.from+' ~ '+x.to+'</td><td>'+base+note+part+'</td><td>'+won(x.amt)+'</td></tr>';
+  });
+  h+='</tbody></table>';
+  out.innerHTML=h;
+}
+setDefaults();
+["type","wage","st","en","birth"].forEach(function(id){var e=document.getElementById(id);e.addEventListener("input",run);e.addEventListener("change",run);});
+run();
+})();
+`;
+
 const FORM_CSS = `<style>
 .calc label{display:block;font-weight:700;font-size:15px;margin:16px 0 4px}.calc small{display:block;color:var(--sub);font-size:13px;font-weight:400;margin-top:2px}
 .calc input[type=number],.calc select{width:100%;padding:11px 12px;border:1px solid #cfd6de;border-radius:10px;font-size:16px;background:#fff}
@@ -397,6 +480,29 @@ export function registerCalc(app: Express, h: CalcHelpers) {
     const grp = (g: string) => `<h2 style="margin:28px 0 12px;font-size:20px">${g}</h2><div class="grid" style="grid-template-columns:1fr">${CALC_LIST.filter((c) => c.group === g).map((c) => calcCard(c, ` ${WAGE_YEAR}년 12월 기준.`)).join("\n")}</div>`;
     const body = `<h1>계산기</h1><p class="meta" style="margin-bottom:6px">법령 조문으로 확인한 공식으로 계산합니다. 입력한 값은 이 화면에서만 계산되고 저장·전송되지 않습니다.</p>${grp("일·노동")}${grp("돈·제도")}<p style="margin-top:30px">받을 수 있는 지원금이 궁금하면 <a href="/benefits">정부 혜택 찾기</a>도 이용해 보세요.</p>`;
     h.send(res, 200, h.layout({ title: "계산기 | GMR", description: "법령 조문으로 확인한 공식으로 계산하는 상속세 등 생활 계산기 모음.", canonical: `${h.site}/calc`, body }));
+  });
+
+  app.get("/calc/parental-leave-pay", (req, res, next) => {
+    if (h.skip(req)) return next();
+    const body = `${FORM_CSS}<h1>육아휴직급여 계산기</h1><p class="meta">월 통상임금과 휴직 기간으로 예상 육아휴직 급여를 월별로 계산합니다. 2026년 12월 19일 확인 · 「고용보험법 시행령」 2026년 9월 18일 시행 기준</p>
+<div class="calc box">
+<label for="type">어떤 경우인가요?</label><select id="type"><option value="gen">일반 (부모 중 한 명이 사용)</option><option value="both">부모가 모두 자녀 출생 후 18개월 안에 육아휴직</option><option value="single">한부모(「한부모가족지원법」 제4조제1호의 모 또는 부)</option></select>
+<label for="wage">월 통상임금 (원)<small>육아휴직 시작일을 기준으로 한 월 통상임금입니다. 회사가 정기적·일률적으로 지급하기로 정한 월 임금(기본급과 고정 수당)이며, 정확한 금액은 급여명세서나 회사에 확인하세요.</small></label><input id="wage" type="number" min="0" step="10000" value="3000000">
+<div class="row"><div><label for="st">육아휴직 시작일</label><input id="st" type="date"></div><div><label for="en">육아휴직 종료일</label><input id="en" type="date"></div></div>
+<div id="birthWrap" style="display:none"><label for="birth">자녀 출생일 (선택)<small>입력하면 휴직 기간이 출생 후 18개월 안에 들어오는지 확인합니다. 임신 중 휴직이면 비워 두세요.</small></label><input id="birth" type="date"></div>
+</div>
+<div id="out"></div>
+<h2>급여는 어떻게 계산하나요?</h2>
+<p>육아휴직 시작일부터 3개월까지는 월 통상임금(상한 250만원, 한부모는 300만원), 4개월째부터 6개월째까지는 월 통상임금(상한 200만원), 7개월째부터 종료일까지는 월 통상임금의 80%(상한 160만원)를 받습니다. 월 지급액이 70만원보다 적으면 70만원으로 합니다. 부모가 모두 자녀 출생 후 18개월 안에 육아휴직을 하면 처음 6개월 동안 상한이 월 250만원, 250만원, 300만원, 350만원, 400만원, 450만원으로 올라갑니다. 휴직 기간이 1개월을 채우지 못하면 월 지급액을 휴직한 일수에 비례해 계산합니다. 이 계산기는 월을 휴직 시작일부터 한 달씩 끊어 구간을 나누고, 마지막 구간의 일수는 그 구간의 전체 일수로 나눠 일할 계산합니다.</p>
+<h2>이 계산에 빠진 항목은 무엇인가요?</h2>
+<p>휴직 기간 중 회사에서 육아휴직을 이유로 받은 금품이 있으면, 그 금액과 급여를 합한 액수가 월 통상임금을 넘는 부분은 급여에서 빠집니다(시행령 제98조). 육아휴직을 나눠 쓴 경우에는 사용한 기간을 합쳐서 구간을 계산하는데(시행령 제95조 제2항), 이 계산기는 이어서 쓰는 한 번의 휴직만 계산합니다. 부모 두 사람의 휴직 기간이 서로 다르면 조문은 부모가 각각 같은 개월 수를 쓴 경우를 기준으로 상한을 정하고 있는데, 이 계산기는 어느 경우에나 같은 월별 상한표를 쓰므로 실제와 다를 수 있습니다. 육아휴직 중 취업, 반복 신청 같은 개별 사정도 계산하지 않았습니다. 고용센터(1350)에서 확인하세요.</p>
+<h2>누가, 언제 신청하나요?</h2>
+<p>육아휴직을 30일 이상 부여받고, 휴직 시작일 이전에 피보험 단위기간이 합산해 180일 이상이어야 합니다. 신청은 육아휴직을 시작한 날 이후 1개월부터 육아휴직이 끝난 날 이후 12개월 이내에 합니다(고용보험법 제70조).</p>
+<h2>어떤 조문으로 계산했나요?</h2>
+<p>「고용보험법」 제70조(육아휴직 급여, 급여액은 대통령령으로 정함), 같은 법 시행령 제95조(월별 지급액·일할 계산·분할 사용), 제95조의3(출생 후 18개월 이내 자녀의 육아휴직 급여 특례, 한부모 특례), 제98조(감액), 「남녀고용평등과 일·가정 양립 지원에 관한 법률」 제19조(육아휴직 기간)를 기준으로 했습니다. 일할 계산의 분모는 법 조문에 명시돼 있지 않아 위와 같이 정했습니다.</p>
+<div class="src">참고용 계산이며 법적 효력이 없습니다. 실제 지급액은 고용센터가 결정합니다.</div>
+<script>${PL_PAGE_JS}</script>`;
+    h.send(res, 200, h.layout({ title: "육아휴직급여 계산기 | GMR", description: "월 통상임금과 휴직 기간으로 예상 육아휴직 급여를 월별로 계산합니다. 고용보험법 시행령 기준, 2026년 12월 확인.", canonical: `${h.site}/calc/parental-leave-pay`, body: body + relatedBox("parental-leave-pay") }));
   });
 
   app.get("/calc/weekly-holiday-pay", (req, res, next) => {

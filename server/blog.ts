@@ -179,7 +179,7 @@ export function registerBlog(app: Express) {
 <section class="sec"><h2>계산기</h2><div class="grid" style="grid-template-columns:1fr">${CALC_LIST.filter((c) => c.featured).map((c) => calcCard(c)).join("")}</div><a class="more" href="/calc">계산기 전체 보기 (${CALC_LIST.length}개) →</a></section>
 </div>
 <section class="sec" id="services"><h2>서비스</h2><a class="svc" href="/cardlogue" style="text-decoration:none;color:inherit"><img src="/cardlogue-icon.png" alt="Cardlogue"><div><b>Cardlogue</b><p>명함을 찍으면 AI가 정리해 주는 명함 스캐너, 팀 명함첩.</p><span class="more" style="margin:0">Cardlogue 알아보기 →</span></div></a></section>
-<section class="sec" style="margin-top:8px"><h2>자주 찾는 주제</h2><div class="chips"><a href="/calc/severance-pay">퇴직금</a><a href="/calc/leave-days">연차휴가</a><a href="/calc/unemployment-benefit">실업급여</a><a href="/calc/weekly-holiday-pay">주휴수당</a><a href="/calc/inheritance-tax">상속세</a><a href="/calc/gift-tax">증여세</a><a href="/benefits/i/g999000000008">육아휴직급여</a><a href="/benefits/i/gSSE000000170">기초연금</a><a href="/benefits/i/g105100000001">근로·자녀장려금</a><a href="/benefits/i/g161300000099">청년월세 지원</a><a href="/benefits/i/g135200000120">아동수당</a><a href="/benefits/i/g336000000096">주거급여</a></div></section>
+<section class="sec" style="margin-top:8px"><h2>자주 찾는 주제</h2><div class="chips"><a href="/calc/severance-pay">퇴직금</a><a href="/calc/leave-days">연차휴가</a><a href="/calc/unemployment-benefit">실업급여</a><a href="/calc/weekly-holiday-pay">주휴수당</a><a href="/calc/inheritance-tax">상속세</a><a href="/calc/gift-tax">증여세</a><a href="/calc/parental-leave-pay">육아휴직급여 계산</a><a href="/benefits/i/gSSE000000170">기초연금</a><a href="/benefits/i/g105100000001">근로·자녀장려금</a><a href="/benefits/i/g161300000099">청년월세 지원</a><a href="/benefits/i/g135200000120">아동수당</a><a href="/benefits/i/g336000000096">주거급여</a></div></section>
 <section class="sec"><h2>GMR은 어떤 곳인가요?</h2><p>GMR은 생활에 필요한 제도와 숫자를 법령·공식 통계로 확인해 정리하고, 그 근거로 계산기와 앱 서비스를 만듭니다. 글마다 확인한 자료와 날짜를 적습니다. <a href="/about">자세히 보기</a></p></section></div>`;
     send(res, 200, layout({ title: "GMR — 공식 자료로 확인한 제도·숫자·AI 사용법", description: "제도·지원금, 숫자로 보는 생활, AI 사용법을 공식 자료로 확인해 정리하는 블로그와 The Navy의 앱 서비스.", canonical: `${SITE}/`, body, wide: true, jsonLd: { "@context": "https://schema.org", "@type": "Organization", name: "GMR", alternateName: "Global Market Radar", url: SITE, logo: `${SITE}/navy-icon.png`, email: EMAIL } }));
   });
@@ -299,6 +299,7 @@ export function registerBlog(app: Express) {
       `  <url><loc>${SITE}/calc/gift-tax</loc></url>`,
       `  <url><loc>${SITE}/calc/unemployment-benefit</loc></url>`,
       `  <url><loc>${SITE}/calc/weekly-holiday-pay</loc></url>`,
+      `  <url><loc>${SITE}/calc/parental-leave-pay</loc></url>`,
       posts.length ? `  <url><loc>${SITE}${BASE}</loc></url>` : "",
       ...Object.keys(PILLARS).filter((k) => posts.some((p) => p.pillar === k)).map((k) => `  <url><loc>${SITE}${BASE}/topic/${k}</loc></url>`),
       ...posts.map((p) => `  <url><loc>${SITE}${BASE}/${p.slug}</loc><lastmod>${p.updated}</lastmod></url>`),
