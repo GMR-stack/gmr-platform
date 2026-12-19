@@ -44,6 +44,52 @@ function calcInherit(i){
 }
 `;
 
+// 근로자퇴직급여 보장법 제4조·제8조·제9조, 근로기준법 제2조(평균임금·통상임금 하한), 고용노동부 안내(1일 평균임금×30일×재직일수/365, 상여금·연차수당 3/12 가산).
+export const RETIRE_JS = `
+function ymd(s){var p=String(s).split("-");return Date.UTC(+p[0],+p[1]-1,+p[2]);}
+function calcRetire(i){
+  if(!i.start||!i.end)return{error:"입사일과 마지막 근무일을 입력해 주세요."};
+  var s=ymd(i.start),e=ymd(i.end);
+  if(isNaN(s)||isNaN(e)||e<s)return{error:"마지막 근무일은 입사일보다 같거나 늦어야 합니다."};
+  var days=Math.round((e-s)/864e5)+1;
+  var nd=new Date(e+864e5),tm=nd.getUTCMonth()-3,ty=nd.getUTCFullYear();
+  var last=new Date(Date.UTC(ty,tm+1,0)).getUTCDate();
+  var st=Date.UTC(ty,tm,Math.min(nd.getUTCDate(),last));
+  var days3=Math.round((e-st)/864e5)+1;
+  var wage=i.wages3+i.bonus12*3/12+i.leave12*3/12;
+  var avg=wage/days3;
+  var useOrd=i.ordinaryDaily>0&&i.ordinaryDaily>avg;
+  var avgFinal=useOrd?i.ordinaryDaily:avg;
+  var out={days:days,days3:days3,avg:avg,avgFinal:avgFinal,useOrd:useOrd,wage:wage};
+  if(i.weekly<15){out.none="4주 평균 1주 소정근로시간이 15시간 미만이면 퇴직금 지급 대상이 아닙니다.";return out;}
+  if(days<365){out.none="계속근로기간이 1년 미만이면 퇴직금 지급 대상이 아닙니다.";return out;}
+  out.pay=Math.floor(avgFinal*30*days/365);
+  return out;
+}
+`;
+
+const RETIRE_PAGE_JS = `
+(function(){
+${RETIRE_JS}
+function n(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)||v<0?0:v;}
+function won(v){return Math.round(v).toString().replace(/\\B(?=(\\d{3})+(?!\\d))/g,",");}
+function run(){
+  var r=calcRetire({start:document.getElementById("start").value,end:document.getElementById("end").value,weekly:n("weekly"),wages3:n("wages3")*1e4,bonus12:n("bonus12")*1e4,leave12:n("leave12")*1e4,ordinaryDaily:n("ord")});
+  var out=document.getElementById("out");
+  if(r.error){out.innerHTML='<p class="sum">'+r.error+'</p>';return;}
+  var yy=Math.floor(r.days/365),dd=r.days-yy*365;
+  var rows=[["재직일수",won(r.days)+"일 (약 "+yy+"년 "+dd+"일)"],["평균임금 산정 기간",won(r.days3)+"일 (마지막 근무일 직전 3개월)"],["3개월 임금 총액(상여·연차수당 3/12 포함)",won(r.wage)+" 원"],["1일 평균임금",won(r.avg)+" 원"]];
+  if(r.useOrd)rows.push(["1일 통상임금이 더 커서 이 금액을 적용",won(r.avgFinal)+" 원"]);
+  var h='<table><tbody>'+rows.map(function(x){return'<tr><th>'+x[0]+'</th><td>'+x[1]+'</td></tr>';}).join("")+'</tbody></table>';
+  if(r.none)h+='<div class="sum"><b>'+r.none+'</b></div>';
+  else h+='<div class="sum"><b>예상 퇴직금 약 '+won(r.pay)+' 원</b> (세전, 퇴직소득세 제외)</div>';
+  out.innerHTML=h;
+}
+["start","end","weekly","wages3","bonus12","leave12","ord"].forEach(function(id){var e=document.getElementById(id);e.addEventListener("input",run);e.addEventListener("change",run);});
+run();
+})();
+`;
+
 const PAGE_JS = `
 (function(){
 ${INHERIT_JS}
@@ -82,8 +128,30 @@ export function registerCalc(app: Express, h: CalcHelpers) {
   app.get("/calc", (req, res, next) => {
     if (h.skip(req)) return next();
     const body = `<h1>계산기</h1><p class="meta" style="margin-bottom:22px">법령 조문으로 확인한 공식으로 계산합니다. 입력한 값은 이 화면에서만 계산되고 저장·전송되지 않습니다.</p>
-<div class="grid" style="grid-template-columns:1fr"><a class="post" href="/calc/inheritance-tax"><span class="pill">돈·제도</span><b>상속세 계산기</b><span class="d">일괄공제·배우자공제를 반영해 예상 상속세를 계산합니다. 2026년 12월 기준.</span></a></div>`;
+<div class="grid" style="grid-template-columns:1fr"><a class="post" href="/calc/inheritance-tax"><span class="pill">돈·제도</span><b>상속세 계산기</b><span class="d">일괄공제·배우자공제를 반영해 예상 상속세를 계산합니다. 2026년 12월 기준.</span></a>
+<a class="post" href="/calc/severance-pay"><span class="pill">일·노동</span><b>퇴직금 계산기</b><span class="d">재직기간과 최근 3개월 임금으로 예상 퇴직금을 계산합니다. 2026년 12월 기준.</span></a></div>`;
     h.send(res, 200, h.layout({ title: "계산기 | GMR", description: "법령 조문으로 확인한 공식으로 계산하는 상속세 등 생활 계산기 모음.", canonical: `${h.site}/calc`, body }));
+  });
+
+  app.get("/calc/severance-pay", (req, res, next) => {
+    if (h.skip(req)) return next();
+    const body = `${FORM_CSS}<h1>퇴직금 계산기</h1><p class="meta">재직기간과 최근 3개월 임금으로 예상 퇴직금을 계산합니다. 2026년 12월 19일 확인 · 「근로자퇴직급여 보장법」 2026년 9월 18일 시행, 「근로기준법」 2026년 12월 10일 시행 기준</p>
+<div class="calc box">
+<div class="row"><div><label for="start">입사일</label><input id="start" type="date"></div><div><label for="end">마지막 근무일</label><input id="end" type="date"></div></div>
+<label for="weekly">1주 소정근로시간 (4주 평균)<small>15시간 미만이면 퇴직금 지급 대상이 아닙니다. 보통 주 5일 8시간 근무면 40</small></label><input id="weekly" type="number" min="0" step="1" value="40">
+<label for="wages3">마지막 근무일 직전 3개월간 받은 임금 총액 (만 원, 세전)<small>기본급과 각종 수당을 모두 더한 금액입니다. 상여금과 연차수당은 아래에 따로 적어 주세요. 예: 월 300만 원씩이면 900</small></label><input id="wages3" type="number" min="0" step="1" value="900">
+<label for="bonus12">퇴직 전 12개월간 받은 상여금 합계 (만 원)<small>1개월을 넘는 기간 단위로 받은 상여금입니다. 3/12만 평균임금에 반영합니다. 없으면 0</small></label><input id="bonus12" type="number" min="0" step="1" value="0">
+<label for="leave12">퇴직 전 12개월간 받은 연차수당 합계 (만 원)<small>미사용 연차를 수당으로 받은 금액입니다. 3/12만 반영합니다. 없으면 0</small></label><input id="leave12" type="number" min="0" step="1" value="0">
+<label for="ord">1일 통상임금 (원, 선택)<small>평균임금이 통상임금보다 적으면 통상임금이 평균임금이 됩니다. 모르면 비워 두세요.</small></label><input id="ord" type="number" min="0" step="100" placeholder="비워 두면 비교하지 않음">
+</div>
+<div id="out"></div>
+<h2>이 계산에 빠진 항목은 무엇인가요?</h2>
+<p>육아휴직·출산휴가·업무상 요양 등으로 평균임금 산정에서 빼야 하는 기간, 일용근로자, 퇴직금 중간정산, 퇴직연금(DB·DC) 가입 사업장의 적립금, 퇴직소득세는 계산하지 않았습니다. 해당하면 실제 금액이 달라질 수 있으니 회사나 고용노동부(1350)에 확인하세요.</p>
+<h2>어떤 기준으로 계산했나요?</h2>
+<p>「근로자퇴직급여 보장법」 제4조(계속근로기간 1년 미만, 4주 평균 주 15시간 미만은 제외)와 제8조(계속근로기간 1년에 30일분 이상의 평균임금), 「근로기준법」 제2조(평균임금은 산정 사유가 생긴 날 이전 3개월 임금 총액을 그 기간의 총일수로 나눈 금액, 통상임금보다 적으면 통상임금)를 기준으로 했습니다. 재직일수에 따른 비례 계산(퇴직금 = 1일 평균임금 × 30일 × 재직일수 ÷ 365)과 상여금·연차수당의 3/12 반영은 고용노동부 안내 방식입니다. 퇴직금은 퇴직한 날부터 14일 이내에 지급해야 합니다(같은 법 제9조).</p>
+<div class="src">참고용 계산이며 법적 효력이 없습니다. 실제 금액은 회사의 임금 대장과 고용노동부 상담으로 확인하세요.</div>
+<script>${RETIRE_PAGE_JS}</script>`;
+    h.send(res, 200, h.layout({ title: "퇴직금 계산기 | GMR", description: "재직기간과 최근 3개월 임금으로 예상 퇴직금을 계산합니다. 근로자퇴직급여 보장법·근로기준법 기준, 2026년 12월 확인.", canonical: `${h.site}/calc/severance-pay`, body }));
   });
 
   app.get("/calc/inheritance-tax", (req, res, next) => {
