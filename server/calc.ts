@@ -477,7 +477,10 @@ const FORM_CSS = `<style>
 .calc .box{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:6px 20px 20px;margin:18px 0}
 </style>`;
 
-export function registerCalc(app: Express, h: CalcHelpers) {
+export function registerCalc(app: Express, h0: CalcHelpers) {
+  // 각 계산기 페이지 맨 위에 계산기 목록으로 돌아가는 링크를 붙인다(목록 페이지 자신은 제외).
+  const BACK = `<a href="/calc" style="display:inline-block;margin:0 0 12px;font-size:15px;font-weight:600;color:var(--sub);text-decoration:none">← 계산기 목록</a>`;
+  const h: CalcHelpers = { ...h0, layout: (o) => h0.layout(o.canonical.endsWith("/calc") ? o : { ...o, body: BACK + o.body }) };
   registerHolidayCalc(app, h, relatedBox, FORM_CSS);
   app.get("/calc", (req, res, next) => {
     if (h.skip(req)) return next();
