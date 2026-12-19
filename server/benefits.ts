@@ -218,8 +218,30 @@ ${slice.length ? slice.map((x) => card(x, today)).join("") : "<p>조건에 맞�
     const week = new Date(Date.now() + 9 * 3600e3 + 7 * 864e5).toISOString().slice(0, 10);
     const open = biz.filter((x) => x.end && x.end >= today).sort((a, b) => (a.end! < b.end! ? -1 : a.end! > b.end! ? 1 : b.views - a.views));
     const soon = open.filter((x) => x.end! <= week), later = open.filter((x) => x.end! > week).slice(0, 60);
+    // 날짜가 많은 자료라 이번 달·다음 달 달력으로 먼저 보여 준다(날짜를 누르면 그날 마감 목록).
+    const calData = open.map((x) => ({ d: x.end!, id: x.id, n: x.name })).filter((x) => x.d <= new Date(Date.UTC(+today.slice(0, 4), +today.slice(5, 7) + 1, 0)).toISOString().slice(0, 10));
+    const calHtml = `<style>.dc{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin:8px 0 6px}@media(max-width:700px){.dc{grid-template-columns:1fr}}
+.dc .m{border:1px solid var(--line);border-radius:12px;padding:10px 10px 12px;background:#fff}.dc .m>b{display:block;margin:0 0 6px 4px;font-size:16px}
+.dc .g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}.dc .g span,.dc .g button{font:inherit;font-size:13px;min-height:40px;padding:5px 0 3px;border-radius:6px;border:1px solid transparent;background:none;color:inherit}
+.dc .g .w{min-height:0;font-size:12px;color:var(--sub);padding:2px 0}.dc .su{color:#d33}.dc .sa{color:#2f6fd1}.dc .g .pa{color:#b5bcc5}
+.dc .g button.has{background:#ffe9a8;border-color:#e6c14a;font-weight:700;cursor:pointer}.dc .g button.sel{outline:2px solid var(--ac)}.dc .g button.has small{display:block;font-size:10px;font-weight:600;margin-top:2px}
+.dc .g .td{border-color:var(--ac)}#dcl{margin:6px 0 4px}#dcl .item{margin-top:8px}</style>
+<h2>달력으로 보기</h2><p class="meta" style="margin-bottom:4px">노란 날짜를 누르면 그날 마감되는 지원사업이 나옵니다.</p><div class="dc" id="dc"></div><div id="dcl"></div>
+<script>(function(){var D=${JSON.stringify(calData).replace(/</g, "\\u003c")},T=${JSON.stringify(today)},by={};D.forEach(function(x){(by[x.d]=by[x.d]||[]).push(x);});
+var W=["일","월","화","수","목","금","토"],y=+T.slice(0,4),mo=+T.slice(5,7),h="";
+function p2(n){return String(n).padStart(2,"0");}
+for(var k=0;k<2;k++){var Y=y,M=mo+k;if(M>12){Y++;M-=12;}var w0=new Date(Date.UTC(Y,M-1,1)).getUTCDay(),nd=new Date(Date.UTC(Y,M,0)).getUTCDate();
+h+='<div class="m"><b>'+Y+'년 '+M+'월</b><div class="g">'+W.map(function(w,i){return'<span class="w'+(i===0?' su':i===6?' sa':'')+'">'+w+'</span>';}).join("");
+for(var e=0;e<w0;e++)h+='<span></span>';
+for(var d=1;d<=nd;d++){var iso=Y+"-"+p2(M)+"-"+p2(d),wd=(w0+d-1)%7,c=by[iso],cl=(wd===0?"su":wd===6?"sa":"")+(iso<T?" pa":"")+(iso===T?" td":"");
+h+=c?'<button type="button" class="has '+cl+'" data-d="'+iso+'">'+d+'<small>'+c.length+'건</small></button>':'<span class="'+cl+'">'+d+'</span>';}
+h+='</div></div>';}
+document.getElementById("dc").innerHTML=h;
+document.getElementById("dc").addEventListener("click",function(ev){var b=ev.target.closest("button[data-d]");if(!b)return;var s=this.querySelector(".sel");if(s)s.classList.remove("sel");b.classList.add("sel");var L=by[b.getAttribute("data-d")],o='<h3 style="margin:12px 0 0;font-size:16px">'+(+b.getAttribute("data-d").slice(5,7))+'월 '+(+b.getAttribute("data-d").slice(8))+'일 마감 ('+L.length+'건)</h3>';
+L.forEach(function(x){var a=document.createElement("a");a.className="item";a.href="/benefits/i/"+x.id;var bb=document.createElement("b");bb.textContent=x.n;a.appendChild(bb);o+=a.outerHTML;});document.getElementById("dcl").innerHTML=o;});
+})();</script>`;
     const body = `${css}<div class="bf"><h1>마감 임박 지원사업</h1><p class="meta">${fetched ? esc(fetched) + " 기준 · " : ""}신청 마감일이 정해진 지원사업만 마감이 가까운 순으로 보여 드립니다. 마감일은 공식 공고에서 한 번 더 확인하세요.</p>
-<h2>7일 안에 마감 (${soon.length}건)</h2>${soon.length ? soon.map((x) => card(x, today)).join("") : "<p>7일 안에 마감되는 공고가 없습니다.</p>"}
+${calHtml}<h2>7일 안에 마감 (${soon.length}건)</h2>${soon.length ? soon.map((x) => card(x, today)).join("") : "<p>7일 안에 마감되는 공고가 없습니다.</p>"}
 <h2>그다음 마감 (${later.length}건)</h2>${later.map((x) => card(x, today)).join("")}
 <p><a href="/benefits?tab=biz">전체 사업자·창업 지원사업 보기 →</a></p></div>`;
     h.send(res, 200, h.layout({ title: "마감 임박 지원사업 | GMR", description: "신청 마감이 가까운 정부 지원사업 공고를 마감일 순으로 모았습니다.", canonical: `${h.site}/benefits/deadline`, body: `<div class="wrap">${body}</div>`, wide: true }));
