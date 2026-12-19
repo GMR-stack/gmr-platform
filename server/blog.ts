@@ -2,7 +2,7 @@ import type { Express, Request, Response } from "express";
 import fs from "fs";
 import path from "path";
 import { marked } from "marked";
-import { registerCalc } from "./calc";
+import { registerCalc, CALC_LIST, calcCard } from "./calc";
 import { registerBenefits } from "./benefits";
 
 // Korean blog served as plain server-rendered HTML under /ko/blog.
@@ -93,7 +93,8 @@ table{border-collapse:collapse;width:100%;margin:18px 0;font-size:15px}th,td{bor
 blockquote{margin:16px 0;padding:6px 16px;border-left:4px solid var(--ac);background:var(--ac2);color:#234}
 .hero{background:linear-gradient(180deg,#eef4fc 0%,#f7f9fb 100%);border-bottom:1px solid var(--line)}
 .btn2{display:inline-block;margin:26px 0 0 10px;border:1.5px solid var(--ac);color:var(--ac)!important;padding:10.5px 22px;border-radius:10px;font-weight:700;text-decoration:none;background:#fff}
-.bnr{display:block;margin:28px 0 0;padding:22px 24px;border-radius:16px;background:linear-gradient(135deg,#eaf2ff,#f4f9ff);border:1px solid #cfe0fa;text-decoration:none;color:inherit}.bnr:hover{border-color:var(--ac);box-shadow:0 8px 24px rgba(20,86,184,.14)}.bnr b{display:block;font-size:20px;margin:8px 0 6px}.bnr .d{display:block;color:#4a5560;font-size:15px}.bnr .go{display:inline-block;margin-top:10px;color:var(--ac);font-weight:800}
+.chips{display:flex;flex-wrap:wrap;gap:10px}.chips a{padding:9px 16px;border:1px solid var(--line);border-radius:99px;text-decoration:none;color:var(--ink,#1c2733);font-weight:600;background:#fff}.chips a:hover{border-color:var(--ac);color:var(--ac)}
+.bnr{display:block;margin:28px 0 0;padding:22px 24px;border-radius:16px;background:linear-gradient(135deg,#eaf2ff,#f4f9ff);border:1px solid #cfe0fa;text-decoration:none;color:inherit}.bnr:hover{border-color:var(--ac);box-shadow:0 8px 24px rgba(20,86,184,.14)}.bnr b{display:block;font-size:20px;margin:0 0 6px}.bnr .d{display:block;color:#4a5560;font-size:15px}.bnr .go{display:inline-block;margin-top:10px;color:var(--ac);font-weight:800}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}@media(max-width:820px){.cols{grid-template-columns:1fr}}
 .hero .wrap{padding-top:72px;padding-bottom:64px}
 .hero .tag{display:inline-block;background:var(--ac2);color:var(--ac);font-weight:700;font-size:13px;padding:4px 12px;border-radius:99px;margin-bottom:18px}
@@ -172,12 +173,13 @@ export function registerBlog(app: Express) {
     if (skipOnCardlogueHost(req)) return next();
     const ps = recent();
     const body = `<section class="hero"><div class="wrap"><span class="tag">공식 자료로 확인합니다</span><h1>제도와 숫자,<br>원문까지 확인해서 쉽게 풀어 드립니다</h1><p>달라지는 제도·지원금, 숫자로 보는 생활, AI 사용법을 법령과 공식 통계로 확인해 정리합니다.</p><a class="btn" href="${BASE}">최신 글 보기</a><a class="btn2" href="/calc">계산기 바로가기</a><a class="btn2" href="/benefits">정부 혜택 찾기</a></div></section>
-<div class="wrap"><a class="bnr" href="/benefits"><span class="pill">새 기능</span><b>내게 맞는 정부 혜택·지원사업 찾기</b><span class="d">정부24 보조금24와 기업마당 공개 데이터 1만 건 이상을 대상·분야·지역으로 거릅니다. 개인·가구, 소상공인·창업 모두 이용할 수 있어요.</span><span class="go">혜택 찾으러 가기 →</span></a></div>
+<div class="wrap"><a class="bnr" href="/benefits"><b>내게 맞는 정부 혜택·지원사업 찾기</b><span class="d">정부24 보조금24와 기업마당 공개 데이터 1만 건 이상을 대상·분야·지역으로 거릅니다. 개인·가구, 소상공인·창업 모두 이용할 수 있어요.</span><span class="go">혜택 찾으러 가기 →</span></a></div>
 <div class="wrap"><div class="cols">
 <section class="sec"><h2>최근 글</h2>${ps.length ? `<div class="grid" style="grid-template-columns:1fr">${postItems(ps.slice(0, 3))}</div><a class="more" href="${BASE}">글 전체 보기 →</a>` : "<p>준비 중입니다.</p>"}</section>
-<section class="sec"><h2>계산기</h2><div class="grid" style="grid-template-columns:1fr"><a class="post" href="/calc/inheritance-tax"><span class="pill">돈·제도</span><b>상속세 계산기</b><span class="d">일괄공제·배우자공제를 반영해 예상 상속세를 계산합니다.</span></a><a class="post" href="/calc/weekly-holiday-pay"><span class="pill">일·노동</span><b>주휴수당 계산기</b><span class="d">시급·월급과 주 근로시간으로 주휴수당과 최저임금 충족 여부를 계산합니다.</span></a><a class="post" href="/calc/unemployment-benefit"><span class="pill">일·노동</span><b>실업급여 계산기</b><span class="d">이직 전 임금과 나이·가입기간으로 1일 구직급여와 일수를 계산합니다.</span></a><a class="post" href="/calc/gift-tax"><span class="pill">돈·제도</span><b>증여세 계산기</b><span class="d">증여재산공제와 10년 합산을 반영해 예상 증여세를 계산합니다.</span></a><a class="post" href="/calc/leave-days"><span class="pill">일·노동</span><b>연차휴가 일수 계산기</b><span class="d">입사일과 기준일로 발생하는 연차 일수를 계산합니다.</span></a><a class="post" href="/calc/severance-pay"><span class="pill">일·노동</span><b>퇴직금 계산기</b><span class="d">재직기간과 최근 3개월 임금으로 예상 퇴직금을 계산합니다.</span></a></div><a class="more" href="/calc">계산기 전체 보기 →</a></section>
+<section class="sec"><h2>계산기</h2><div class="grid" style="grid-template-columns:1fr">${CALC_LIST.filter((c) => c.featured).map((c) => calcCard(c)).join("")}</div><a class="more" href="/calc">계산기 전체 보기 (${CALC_LIST.length}개) →</a></section>
 </div>
 <section class="sec" id="services"><h2>서비스</h2><a class="svc" href="/cardlogue" style="text-decoration:none;color:inherit"><img src="/cardlogue-icon.png" alt="Cardlogue"><div><b>Cardlogue</b><p>명함을 찍으면 AI가 정리해 주는 명함 스캐너, 팀 명함첩.</p><span class="more" style="margin:0">Cardlogue 알아보기 →</span></div></a></section>
+<section class="sec" style="margin-top:8px"><h2>자주 찾는 주제</h2><div class="chips"><a href="/calc/severance-pay">퇴직금</a><a href="/calc/leave-days">연차휴가</a><a href="/calc/unemployment-benefit">실업급여</a><a href="/calc/weekly-holiday-pay">주휴수당</a><a href="/calc/inheritance-tax">상속세</a><a href="/calc/gift-tax">증여세</a><a href="/benefits/i/g999000000008">육아휴직급여</a><a href="/benefits/i/gSSE000000170">기초연금</a><a href="/benefits/i/g105100000001">근로·자녀장려금</a><a href="/benefits/i/g161300000099">청년월세 지원</a><a href="/benefits/i/g135200000120">아동수당</a><a href="/benefits/i/g336000000096">주거급여</a></div></section>
 <section class="sec"><h2>GMR은 어떤 곳인가요?</h2><p>GMR은 생활에 필요한 제도와 숫자를 법령·공식 통계로 확인해 정리하고, 그 근거로 계산기와 앱 서비스를 만듭니다. 글마다 확인한 자료와 날짜를 적습니다. <a href="/about">자세히 보기</a></p></section></div>`;
     send(res, 200, layout({ title: "GMR — 공식 자료로 확인한 제도·숫자·AI 사용법", description: "제도·지원금, 숫자로 보는 생활, AI 사용법을 공식 자료로 확인해 정리하는 블로그와 The Navy의 앱 서비스.", canonical: `${SITE}/`, body, wide: true, jsonLd: { "@context": "https://schema.org", "@type": "Organization", name: "GMR", alternateName: "Global Market Radar", url: SITE, logo: `${SITE}/navy-icon.png`, email: EMAIL } }));
   });

@@ -4,6 +4,40 @@ import type { Express, Request, Response } from "express";
 // all arithmetic runs in the visitor's browser, nothing is sent or stored.
 // Registered from blog.ts so routes.ts stays untouched.
 
+// ── 해마다 고칠 숫자 (2027년 최저임금 확정 시 1월에 여기만 수정) ──
+// MIN_WAGE: 최저임금위원회 공개 고시 시간급. UI_CAP: 구직급여 1일 상한(고용보험법 시행령 제68조) — 개정 여부도 함께 확인.
+export const WAGE_YEAR = 2026;
+export const MIN_WAGE = 10320;
+const MIN_WAGE_TXT = MIN_WAGE.toLocaleString("en-US");
+const UI_CAP = 113500;
+
+// ── 계산기 목록(주제별 그룹, 관련 링크) ──
+export interface CalcInfo { slug: string; title: string; group: "일·노동" | "돈·제도"; desc: string; featured?: boolean; related: { label: string; href: string }[] }
+export const CALC_LIST: CalcInfo[] = [
+  { slug: "weekly-holiday-pay", title: "주휴수당 계산기", group: "일·노동", desc: "시급·월급과 주 근로시간으로 주휴수당과 최저임금 충족 여부를 계산합니다.", featured: true,
+    related: [{ label: "연차휴가 일수 계산기", href: "/calc/leave-days" }, { label: "퇴직금 계산기", href: "/calc/severance-pay" }] },
+  { slug: "unemployment-benefit", title: "실업급여(구직급여) 계산기", group: "일·노동", desc: "이직 전 임금과 나이·가입기간으로 1일 금액과 받을 수 있는 일수를 계산합니다.", featured: true,
+    related: [{ label: "구직급여 신청 안내(혜택 찾기)", href: "/benefits/i/gSD0000015536" }, { label: "실업크레딧: 연금보험료 75% 지원", href: "/benefits/i/gB55201500004" }, { label: "국민취업지원제도", href: "/benefits/i/g149200005007" }, { label: "퇴직금 계산기", href: "/calc/severance-pay" }] },
+  { slug: "leave-days", title: "연차휴가 일수 계산기", group: "일·노동", desc: "입사일과 기준일로 발생하는 연차 일수를 계산합니다.", featured: false,
+    related: [{ label: "대체공휴일은 어떤 경우에 생기나요?", href: "/ko/blog/substitute-holiday" }, { label: "주휴수당 계산기", href: "/calc/weekly-holiday-pay" }, { label: "육아휴직급여 안내(혜택 찾기)", href: "/benefits/i/g999000000008" }] },
+  { slug: "severance-pay", title: "퇴직금 계산기", group: "일·노동", desc: "재직기간과 최근 3개월 임금으로 예상 퇴직금을 계산합니다.",
+    related: [{ label: "실업급여 계산기", href: "/calc/unemployment-benefit" }, { label: "구직급여 신청 안내(혜택 찾기)", href: "/benefits/i/gSD0000015536" }, { label: "연차휴가 일수 계산기", href: "/calc/leave-days" }] },
+  { slug: "inheritance-tax", title: "상속세 계산기", group: "돈·제도", desc: "일괄공제·배우자공제를 반영해 예상 상속세를 계산합니다.", featured: true,
+    related: [{ label: "상속세 일괄공제 5억 원, 누구나 받을 수 있을까요?", href: "/ko/blog/inheritance-deduction" }, { label: "증여세 계산기", href: "/calc/gift-tax" }] },
+  { slug: "gift-tax", title: "증여세 계산기", group: "돈·제도", desc: "증여재산공제와 10년 합산을 반영해 예상 증여세를 계산합니다.",
+    related: [{ label: "상속세 계산기", href: "/calc/inheritance-tax" }, { label: "상속세 일괄공제 5억 원, 누구나 받을 수 있을까요?", href: "/ko/blog/inheritance-deduction" }] },
+];
+const escHtml = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+export function calcCard(c: CalcInfo, suffix = ""): string {
+  return `<a class="post" href="/calc/${c.slug}"><span class="pill">${c.group}</span><b>${escHtml(c.title)}</b><span class="d">${escHtml(c.desc)}${suffix}</span></a>`;
+}
+function relatedBox(slug: string): string {
+  const c = CALC_LIST.find((x) => x.slug === slug);
+  if (!c) return "";
+  const items = [...c.related, { label: "정부 혜택·지원사업 찾아보기", href: "/benefits" }];
+  return `<div style="margin:34px 0 8px;padding:18px 20px;border:1px solid var(--line);border-radius:14px;background:var(--bg)"><b style="display:block;margin-bottom:8px">이어서 보면 좋은 곳</b><ul style="margin:0;padding-left:20px;line-height:1.9">${items.map((i) => `<li><a href="${i.href}">${escHtml(i.label)}</a></li>`).join("")}</ul></div>`;
+}
+
 export interface CalcHelpers {
   layout: (o: { title: string; description: string; canonical: string; body: string; noindex?: boolean; jsonLd?: object }) => string;
   send: (res: Response, status: number, html: string) => void;
@@ -123,9 +157,9 @@ function calcLeave(i){
 }
 `;
 
-// 근로기준법 제18조 제3항·제55조 제1항, 같은 법 시행령 제30조 제1항, 최저임금법 시행령 제5조(환산). 최저임금 10,320원(2026년).
+// 근로기준법 제18조 제3항·제55조 제1항, 같은 법 시행령 제30조 제1항, 최저임금법 시행령 제5조(환산). 최저임금 ${MIN_WAGE_TXT}원(2026년).
 export const WH_JS = `
-var WH_MIN=10320,WH_WK=365/7/12;
+var WH_MIN=${MIN_WAGE},WH_WK=365/7/12;
 function calcWH(i){
   var H=i.hours||0;
   if(H<=0)return{error:"1주 소정근로시간을 입력해 주세요."};
@@ -162,7 +196,7 @@ function run(){
   h+='<table><tbody><tr><td>1주 주휴시간</td><td>'+r.whHours+'시간</td></tr>';
   if(mode==="month")h+='<tr><td>월 환산 기준 시간 (주휴 포함)</td><td>약 '+r.monthBasis+'시간</td></tr>';
   h+='<tr><td>시간당 임금'+(mode==="month"?' (월급 ÷ 환산 시간)':'')+'</td><td>'+won(r.wage)+'</td></tr></tbody></table>';
-  h+=r.minOk?'<p class="meta">시간당 임금이 2026년 최저임금 10,320원 이상입니다.</p>':'<div class="sum"><b>시간당 임금이 2026년 최저임금 10,320원보다 낮습니다.</b><br>'+(mode==="month"?'월급을 주휴시간까지 포함한 시간으로 나눠 비교한 결과입니다.':'')+'</div>';
+  h+=r.minOk?'<p class="meta">시간당 임금이 ${WAGE_YEAR}년 최저임금 ${MIN_WAGE_TXT}원 이상입니다.</p>':'<div class="sum"><b>시간당 임금이 ${WAGE_YEAR}년 최저임금 ${MIN_WAGE_TXT}원보다 낮습니다.</b><br>'+(mode==="month"?'월급을 주휴시간까지 포함한 시간으로 나눠 비교한 결과입니다.':'')+'</div>';
   out.innerHTML=h;
 }
 ["mode","amt","hrs"].forEach(function(id){var e=document.getElementById(id);e.addEventListener("input",run);e.addEventListener("change",run);});
@@ -170,9 +204,9 @@ run();
 })();
 `;
 
-// 고용보험법 제40조·제45조·제46조·제48~50조·별표 1, 같은 법 시행령 제68조. 최저임금은 최저임금위원회 공개 자료(2026년 시간급 10,320원).
+// 고용보험법 제40조·제45조·제46조·제48~50조·별표 1, 같은 법 시행령 제68조. 최저임금은 최저임금위원회 공개 자료(2026년 시간급 ${MIN_WAGE_TXT}원).
 export const UI_JS = `
-var UI_MIN_WAGE=10320,UI_CAP_BASE=113500;
+var UI_MIN_WAGE=${MIN_WAGE},UI_CAP_BASE=${UI_CAP};
 function uiDays(age50,years){
   var col=years<1?0:years<3?1:years<5?2:years<10?3:4;
   return (age50?[120,180,210,240,270]:[120,150,180,210,240])[col];
@@ -228,7 +262,7 @@ function run(){
   if(why==="0")h+='<div class="sum"><b>자기 사정으로 퇴사한 경우에는 원칙적으로 구직급여를 받을 수 없습니다.</b><br>다만 임금 체불, 통근이 어려운 사정 같은 정당한 사유가 있으면 인정될 수 있습니다. 아래 금액은 수급이 인정될 때의 금액입니다.</div>';
   if(r.short)h+='<div class="sum"><b>이직일 전 18개월 동안 피보험 단위기간이 180일 미만이면 구직급여를 받을 수 없습니다.</b><br>아래 금액은 요건을 채웠다고 가정한 계산입니다.</div>';
   h+='<div class="sum"><b>1일 구직급여 '+won(r.daily)+' · 최대 '+r.days+'일 → 합계 약 '+man(r.total)+'</b><br>한 달(30일)로 환산하면 약 '+man(r.daily*30)+'입니다.'+(r.mode==="cap"?' 평균임금이 상한을 넘어 상한 기준(11만 3,500원)의 60%가 적용됐습니다.':r.mode==="min"?' 계산액이 하한보다 낮아 하한액(최저임금의 80%)이 적용됐습니다.':'')+'</div>';
-  h+='<table><tbody><tr><td>1일 평균임금</td><td>'+won(r.avg)+'</td></tr><tr><td>기초일액</td><td>'+won(r.base)+'</td></tr><tr><td>하한 기준(최저기초일액 · '+r.hours+'시간 × 10,320원)</td><td>'+won(r.minBase)+'</td></tr><tr><td>1일 구직급여(60%, 상한·하한 적용 후)</td><td>'+won(r.daily)+'</td></tr><tr><td>소정급여일수</td><td>'+r.days+'일</td></tr></tbody></table>';
+  h+='<table><tbody><tr><td>1일 평균임금</td><td>'+won(r.avg)+'</td></tr><tr><td>기초일액</td><td>'+won(r.base)+'</td></tr><tr><td>하한 기준(최저기초일액 · '+r.hours+'시간 × ${MIN_WAGE_TXT}원)</td><td>'+won(r.minBase)+'</td></tr><tr><td>1일 구직급여(60%, 상한·하한 적용 후)</td><td>'+won(r.daily)+'</td></tr><tr><td>소정급여일수</td><td>'+r.days+'일</td></tr></tbody></table>';
   out.innerHTML=h;
 }
 ["end","w3","bonus","lv","hrs","ord","age","yrs","unit","why"].forEach(function(id){var e=document.getElementById(id);e.addEventListener("input",run);e.addEventListener("change",run);});
@@ -360,13 +394,8 @@ const FORM_CSS = `<style>
 export function registerCalc(app: Express, h: CalcHelpers) {
   app.get("/calc", (req, res, next) => {
     if (h.skip(req)) return next();
-    const body = `<h1>계산기</h1><p class="meta" style="margin-bottom:22px">법령 조문으로 확인한 공식으로 계산합니다. 입력한 값은 이 화면에서만 계산되고 저장·전송되지 않습니다.</p>
-<div class="grid" style="grid-template-columns:1fr"><a class="post" href="/calc/inheritance-tax"><span class="pill">돈·제도</span><b>상속세 계산기</b><span class="d">일괄공제·배우자공제를 반영해 예상 상속세를 계산합니다. 2026년 12월 기준.</span></a>
-<a class="post" href="/calc/weekly-holiday-pay"><span class="pill">일·노동</span><b>주휴수당 계산기</b><span class="d">시급 또는 월급과 주 근로시간으로 주휴수당과 최저임금 충족 여부를 계산합니다. 2026년 12월 기준.</span></a>
-<a class="post" href="/calc/unemployment-benefit"><span class="pill">일·노동</span><b>실업급여(구직급여) 계산기</b><span class="d">이직 전 임금과 나이·가입기간으로 1일 금액과 받을 수 있는 일수를 계산합니다. 2026년 12월 기준.</span></a>
-<a class="post" href="/calc/gift-tax"><span class="pill">돈·제도</span><b>증여세 계산기</b><span class="d">증여재산공제와 10년 합산을 반영해 예상 증여세를 계산합니다. 2026년 12월 기준.</span></a>
-<a class="post" href="/calc/leave-days"><span class="pill">일·노동</span><b>연차휴가 일수 계산기</b><span class="d">입사일과 기준일로 발생하는 연차 일수를 계산합니다. 2026년 12월 기준.</span></a>
-<a class="post" href="/calc/severance-pay"><span class="pill">일·노동</span><b>퇴직금 계산기</b><span class="d">재직기간과 최근 3개월 임금으로 예상 퇴직금을 계산합니다. 2026년 12월 기준.</span></a></div>`;
+    const grp = (g: string) => `<h2 style="margin:28px 0 12px;font-size:20px">${g}</h2><div class="grid" style="grid-template-columns:1fr">${CALC_LIST.filter((c) => c.group === g).map((c) => calcCard(c, ` ${WAGE_YEAR}년 12월 기준.`)).join("\n")}</div>`;
+    const body = `<h1>계산기</h1><p class="meta" style="margin-bottom:6px">법령 조문으로 확인한 공식으로 계산합니다. 입력한 값은 이 화면에서만 계산되고 저장·전송되지 않습니다.</p>${grp("일·노동")}${grp("돈·제도")}<p style="margin-top:30px">받을 수 있는 지원금이 궁금하면 <a href="/benefits">정부 혜택 찾기</a>도 이용해 보세요.</p>`;
     h.send(res, 200, h.layout({ title: "계산기 | GMR", description: "법령 조문으로 확인한 공식으로 계산하는 상속세 등 생활 계산기 모음.", canonical: `${h.site}/calc`, body }));
   });
 
@@ -375,7 +404,7 @@ export function registerCalc(app: Express, h: CalcHelpers) {
     const body = `${FORM_CSS}<h1>주휴수당 계산기</h1><p class="meta">시급 또는 월급과 주 근로시간으로 주휴수당과 최저임금 충족 여부를 계산합니다. 2026년 12월 19일 확인 · 「근로기준법」 2026년 12월 10일 시행 기준</p>
 <div class="calc box">
 <label for="mode">임금 형태</label><select id="mode"><option value="hour">시급제</option><option value="month">월급제</option></select>
-<label for="amt" id="amtLabel">시급 (원)</label><input id="amt" type="number" min="0" step="10" value="10320">
+<label for="amt" id="amtLabel">시급 (원)</label><input id="amt" type="number" min="0" step="10" value="${MIN_WAGE}">
 <label for="hrs">1주 소정근로시간<small>근로계약서에 적은 1주 근로시간(휴게시간 제외). 주 5일 8시간이면 40</small></label><input id="hrs" type="number" min="0" max="68" step="0.5" value="40">
 </div>
 <div id="out"></div>
@@ -384,10 +413,10 @@ export function registerCalc(app: Express, h: CalcHelpers) {
 <h2>이 계산에 빠진 항목은 무엇인가요?</h2>
 <p>주중에 입사·퇴사하는 주, 휴일·공휴일이 낀 주, 최저임금에 넣는 임금과 넣지 않는 임금의 구분(상여금·복리후생비 등), 근로일이 주마다 달라지는 경우, 통상임금에 포함되는 고정 수당, 초과근로 가산수당은 계산하지 않았습니다. 월급제의 환산 기준 시간은 (1주 소정근로시간 + 주휴시간) × 365 ÷ 7 ÷ 12를 반올림한 값입니다. 해당하면 고용노동부(1350)에 확인하세요.</p>
 <h2>어떤 조문으로 계산했나요?</h2>
-<p>「근로기준법」 제55조 제1항(1주에 평균 1회 이상 유급휴일), 같은 법 시행령 제30조 제1항(1주 소정근로일을 개근한 사람에게 부여), 「근로기준법」 제18조 제3항(1주 소정근로시간 15시간 미만은 적용 제외), 「최저임금법 시행령」 제5조(월급을 시간급으로 환산할 때 주휴시간 포함)를 기준으로 했습니다. 주휴시간이 1주 소정근로시간에 비례한다는 계산은 법 조문이 아니라 고용노동부 행정해석을 따른 것입니다. 2026년 최저임금은 시간당 10,320원(최저임금위원회 공개 자료)입니다.</p>
+<p>「근로기준법」 제55조 제1항(1주에 평균 1회 이상 유급휴일), 같은 법 시행령 제30조 제1항(1주 소정근로일을 개근한 사람에게 부여), 「근로기준법」 제18조 제3항(1주 소정근로시간 15시간 미만은 적용 제외), 「최저임금법 시행령」 제5조(월급을 시간급으로 환산할 때 주휴시간 포함)를 기준으로 했습니다. 주휴시간이 1주 소정근로시간에 비례한다는 계산은 법 조문이 아니라 고용노동부 행정해석을 따른 것입니다. ${WAGE_YEAR}년 최저임금은 시간당 ${MIN_WAGE_TXT}원(최저임금위원회 공개 자료)입니다.</p>
 <div class="src">참고용 계산이며 법적 효력이 없습니다. 실제 지급은 근로계약과 회사 규정, 고용노동부 상담으로 확인하세요.</div>
 <script>${WH_PAGE_JS}</script>`;
-    h.send(res, 200, h.layout({ title: "주휴수당 계산기 | GMR", description: "시급 또는 월급과 주 근로시간으로 주휴수당과 최저임금 충족 여부를 계산합니다. 근로기준법 기준, 2026년 12월 확인.", canonical: `${h.site}/calc/weekly-holiday-pay`, body }));
+    h.send(res, 200, h.layout({ title: "주휴수당 계산기 | GMR", description: "시급 또는 월급과 주 근로시간으로 주휴수당과 최저임금 충족 여부를 계산합니다. 근로기준법 기준, 2026년 12월 확인.", canonical: `${h.site}/calc/weekly-holiday-pay`, body: body + relatedBox("weekly-holiday-pay") }));
   });
 
   app.get("/calc/unemployment-benefit", (req, res, next) => {
@@ -411,10 +440,10 @@ export function registerCalc(app: Express, h: CalcHelpers) {
 <h2>이 계산에 빠진 항목은 무엇인가요?</h2>
 <p>일용근로자·건설일용근로자, 자영업자 실업급여, 단시간 근로자의 소정근로시간 산정 방식, 대기기간(실업 신고 후 7일)과 실업인정 과정, 취업촉진수당, 구직급여를 받는 도중 취업·소득 신고로 줄거나 중단되는 경우, 수급 자격 제한(중대한 귀책사유 해고 등)의 개별 판단은 계산하지 않았습니다. 실제 수급 가능 여부와 금액은 고용24(고용센터)에서 정합니다. 상한 11만 3,500원은 시행령 개정으로 바뀔 수 있습니다.</p>
 <h2>어떤 조문으로 계산했나요?</h2>
-<p>「고용보험법」 제40조(수급 요건: 이직 전 18개월 동안 피보험 단위기간 180일 이상 등), 제45조(기초일액 = 평균임금, 통상임금보다 적으면 통상임금, 최저기초일액 = 소정근로시간 × 최저임금, 상한은 시행령), 같은 법 시행령 제68조(기초일액 상한 11만 3,500원), 제46조(구직급여일액 = 기초일액의 60%, 하한은 최저기초일액의 80%), 제48조(수급기간 12개월), 제49조(대기기간 7일), 제50조와 별표 1(소정급여일수), 제58조(이직 사유에 따른 제한)를 기준으로 했습니다. 2026년 최저임금은 시간당 10,320원(최저임금위원회 공개 자료)입니다. 1일 상한은 68,100원(11만 3,500원의 60%), 소정근로 8시간이면 하한은 66,048원입니다.</p>
+<p>「고용보험법」 제40조(수급 요건: 이직 전 18개월 동안 피보험 단위기간 180일 이상 등), 제45조(기초일액 = 평균임금, 통상임금보다 적으면 통상임금, 최저기초일액 = 소정근로시간 × 최저임금, 상한은 시행령), 같은 법 시행령 제68조(기초일액 상한 11만 3,500원), 제46조(구직급여일액 = 기초일액의 60%, 하한은 최저기초일액의 80%), 제48조(수급기간 12개월), 제49조(대기기간 7일), 제50조와 별표 1(소정급여일수), 제58조(이직 사유에 따른 제한)를 기준으로 했습니다. ${WAGE_YEAR}년 최저임금은 시간당 ${MIN_WAGE_TXT}원(최저임금위원회 공개 자료)입니다. 1일 상한은 68,100원(11만 3,500원의 60%), 소정근로 8시간이면 하한은 66,048원입니다.</p>
 <div class="src">참고용 계산이며 법적 효력이 없습니다. 실제 수급 자격과 금액은 고용24 또는 가까운 고용센터에서 확인하세요.</div>
 <script>${UI_PAGE_JS}</script>`;
-    h.send(res, 200, h.layout({ title: "실업급여(구직급여) 계산기 | GMR", description: "이직 전 임금과 나이·가입기간으로 구직급여 1일 금액과 받을 수 있는 일수를 계산합니다. 고용보험법 기준, 2026년 12월 확인.", canonical: `${h.site}/calc/unemployment-benefit`, body }));
+    h.send(res, 200, h.layout({ title: "실업급여(구직급여) 계산기 | GMR", description: "이직 전 임금과 나이·가입기간으로 구직급여 1일 금액과 받을 수 있는 일수를 계산합니다. 고용보험법 기준, 2026년 12월 확인.", canonical: `${h.site}/calc/unemployment-benefit`, body: body + relatedBox("unemployment-benefit") }));
   });
 
   app.get("/calc/gift-tax", (req, res, next) => {
@@ -440,7 +469,7 @@ export function registerCalc(app: Express, h: CalcHelpers) {
 <p>「상속세 및 증여세법」 제47조(증여세 과세가액, 10년 안 동일인 증여 1천만 원 이상이면 합산, 부담부증여 채무), 제53조(증여재산 공제), 제53조의2(혼인·출산 증여재산 공제 1억 원), 제55조(과세표준, 50만 원 미만 부과 안 함), 제56조·제26조(세율), 제57조(세대를 건너뛴 증여 할증 30%, 미성년자에게 20억 원 초과 증여하면 40%), 제58조(이전 증여에 낸 세액 공제), 제69조 제2항(신고세액공제 3%)을 기준으로 했습니다.</p>
 <div class="src">참고용 계산이며 법적 효력이 없습니다. 실제 신고는 국세청 홈택스나 세무사로 확인하세요.</div>
 <script>${GIFT_PAGE_JS}</script>`;
-    h.send(res, 200, h.layout({ title: "증여세 계산기 | GMR", description: "증여재산공제와 10년 합산을 반영해 예상 증여세를 계산합니다. 상속세 및 증여세법 기준, 2026년 12월 확인.", canonical: `${h.site}/calc/gift-tax`, body }));
+    h.send(res, 200, h.layout({ title: "증여세 계산기 | GMR", description: "증여재산공제와 10년 합산을 반영해 예상 증여세를 계산합니다. 상속세 및 증여세법 기준, 2026년 12월 확인.", canonical: `${h.site}/calc/gift-tax`, body: body + relatedBox("gift-tax") }));
   });
 
   app.get("/calc/leave-days", (req, res, next) => {
@@ -467,7 +496,7 @@ export function registerCalc(app: Express, h: CalcHelpers) {
 <p>「근로기준법」 제60조 제1항(1년간 80% 이상 출근 시 15일), 제2항(1년 미만이거나 출근율 80% 미만이면 1개월 개근 시 1일), 제4항(3년 이상이면 최초 1년을 초과하는 근속연수 매 2년에 1일 가산, 한도 25일), 제6항(업무상 부상 등은 출근으로 봄), 제7항(1년 안에 쓰지 않으면 소멸)을 기준으로 했습니다. 5명 이상 사업장 구분은 제11조와 같은 법 시행령 제7조·별표 1에 따른 것으로, 상시 4명 이하 사업장에는 제60조가 적용되지 않습니다.</p>
 <div class="src">참고용 계산이며 법적 효력이 없습니다. 실제 연차는 회사의 취업규칙과 근로계약, 고용노동부 상담으로 확인하세요.</div>
 <script>${LEAVE_PAGE_JS}</script>`;
-    h.send(res, 200, h.layout({ title: "연차휴가 일수 계산기 | GMR", description: "입사일과 기준일로 발생하는 연차휴가 일수를 계산합니다. 근로기준법 제60조 기준, 2026년 12월 확인.", canonical: `${h.site}/calc/leave-days`, body }));
+    h.send(res, 200, h.layout({ title: "연차휴가 일수 계산기 | GMR", description: "입사일과 기준일로 발생하는 연차휴가 일수를 계산합니다. 근로기준법 제60조 기준, 2026년 12월 확인.", canonical: `${h.site}/calc/leave-days`, body: body + relatedBox("leave-days") }));
   });
 
   app.get("/calc/severance-pay", (req, res, next) => {
@@ -488,7 +517,7 @@ export function registerCalc(app: Express, h: CalcHelpers) {
 <p>「근로자퇴직급여 보장법」 제4조(계속근로기간 1년 미만, 4주 평균 주 15시간 미만은 제외)와 제8조(계속근로기간 1년에 30일분 이상의 평균임금), 「근로기준법」 제2조(평균임금은 산정 사유가 생긴 날 이전 3개월 임금 총액을 그 기간의 총일수로 나눈 금액, 통상임금보다 적으면 통상임금)를 기준으로 했습니다. 재직일수에 따른 비례 계산(퇴직금 = 1일 평균임금 × 30일 × 재직일수 ÷ 365)과 상여금·연차수당의 3/12 반영은 고용노동부 안내 방식입니다. 퇴직금은 퇴직한 날부터 14일 이내에 지급해야 합니다(같은 법 제9조).</p>
 <div class="src">참고용 계산이며 법적 효력이 없습니다. 실제 금액은 회사의 임금 대장과 고용노동부 상담으로 확인하세요.</div>
 <script>${RETIRE_PAGE_JS}</script>`;
-    h.send(res, 200, h.layout({ title: "퇴직금 계산기 | GMR", description: "재직기간과 최근 3개월 임금으로 예상 퇴직금을 계산합니다. 근로자퇴직급여 보장법·근로기준법 기준, 2026년 12월 확인.", canonical: `${h.site}/calc/severance-pay`, body }));
+    h.send(res, 200, h.layout({ title: "퇴직금 계산기 | GMR", description: "재직기간과 최근 3개월 임금으로 예상 퇴직금을 계산합니다. 근로자퇴직급여 보장법·근로기준법 기준, 2026년 12월 확인.", canonical: `${h.site}/calc/severance-pay`, body: body + relatedBox("severance-pay") }));
   });
 
   app.get("/calc/inheritance-tax", (req, res, next) => {
@@ -512,6 +541,6 @@ export function registerCalc(app: Express, h: CalcHelpers) {
 <p>「상속세 및 증여세법」 제18조(기초공제 2억 원), 제19조(배우자 상속공제, 한도 30억 원·최소 5억 원), 제20조(그 밖의 인적공제), 제21조(일괄공제 5억 원), 제24조·제25조(공제 한도와 과세표준), 제26조(세율), 제69조(신고세액공제 3%), 같은 법 시행령 제9조(장례비용)·제17조(배우자 공제 한도 계산의 재산 범위)와 「민법」 제1009조(배우자 법정상속분)를 기준으로 했습니다. 자세한 설명은 <a href="/ko/blog/inheritance-deduction">상속세 일괄공제 5억 원, 누구나 받을 수 있을까요?</a> 글에 정리했습니다.</p>
 <div class="src">참고용 계산이며 법적 효력이 없습니다. 실제 신고와 납부는 세무서나 세무사에게 확인하세요.</div>
 <script>${PAGE_JS}</script>`;
-    h.send(res, 200, h.layout({ title: "상속세 계산기 | GMR", description: "일괄공제와 배우자 상속공제를 반영해 예상 상속세를 계산합니다. 법 조문 기준, 2026년 12월 확인.", canonical: `${h.site}/calc/inheritance-tax`, body }));
+    h.send(res, 200, h.layout({ title: "상속세 계산기 | GMR", description: "일괄공제와 배우자 상속공제를 반영해 예상 상속세를 계산합니다. 법 조문 기준, 2026년 12월 확인.", canonical: `${h.site}/calc/inheritance-tax`, body: body + relatedBox("inheritance-tax") }));
   });
 }
