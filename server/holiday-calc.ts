@@ -138,15 +138,42 @@ function run(){
     });
     h+='</tbody></table>';
   }
-  h+='<h2>'+year+'년 공휴일은 언제인가요?</h2><table><thead><tr><th>날짜</th><th>요일</th><th>이름</th></tr></thead><tbody>';
-  r.list.forEach(function(x){h+='<tr><td>'+md(x.date).replace(/\\(.\\)/,"")+'</td><td>'+WD[x.wd]+'</td><td>'+x.name+'</td></tr>';});
-  h+='</tbody></table>';
+  h+='<h2>'+year+'년 달력으로 보기</h2><div class="lg"><span><i class="lh"></i>공휴일</span><span><i class="ll"></i>연차 쓸 날</span><span><i class="lr"></i>연휴 구간</span></div><div class="cals">';
+  var inR={},lv={};
+  r.picked.forEach(function(c){for(var d=hDay(c.from);d<=hDay(c.to);d++)inR[d]=1;c.leave.forEach(function(x){lv[hDay(x)]=1;});});
+  for(var m=1;m<=12;m++){
+    var f=hDay(year+"-"+String(m).padStart(2,"0")+"-01"),nd=new Date(Date.UTC(year,m,0)).getUTCDate(),w0=hWd(f);
+    h+='<div class="cal"><b>'+m+'월</b><div class="g"><span class="w s">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="w t">토</span>';
+    for(var e=0;e<w0;e++)h+='<span class="e"></span>';
+    for(var dd=1;dd<=nd;dd++){
+      var n=f+dd-1,iso=hIso(n),nm=HOL[iso],wd=hWd(n),cl=[];
+      if(inR[n])cl.push("r");
+      if(lv[n])cl.push("l");
+      if(nm)cl.push("h");else if(wd===0)cl.push("s");else if(wd===6)cl.push("t");
+      var short=nm?nm.replace("대체공휴일(","대체·").replace(")",""):"";
+      h+='<span class="'+cl.join(" ")+'"'+(nm?' title="'+nm+'"':'')+'>'+dd+(nm?'<small>'+short+'</small>':(lv[n]?'<small>연차</small>':''))+'</span>';
+    }
+    h+='</div></div>';
+  }
+  h+='</div>';
   out.innerHTML=h;
 }
 ["yr","k","sat"].forEach(function(id){var e=document.getElementById(id);e.addEventListener("input",run);e.addEventListener("change",run);});
 run();
 })();
 `;
+
+const CAL_CSS = `<style>
+.lg{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;margin:6px 0 10px}.lg i{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:6px;vertical-align:-2px}
+.lh{background:#fde2e2;border:1px solid #f2a7a7}.ll{background:#ffe9a8;border:1px solid #e6c14a}.lr{background:#e6f0ff;border:1px solid #b9d0f5}
+.cals{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}@media(max-width:860px){.cals{grid-template-columns:repeat(2,1fr)}}@media(max-width:560px){.cals{grid-template-columns:1fr}}
+.cal{border:1px solid var(--line);border-radius:12px;padding:10px 10px 12px;background:#fff}.cal>b{display:block;margin:0 0 6px 4px;font-size:16px}
+.cal .g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.cal .g span{position:relative;font-size:13px;line-height:1.1;padding:5px 0 3px;min-height:38px;border-radius:6px;border:1px solid transparent}
+.cal .g span.w{min-height:0;font-size:12px;color:var(--sub);padding:2px 0}.cal .g span.s,.cal .g span.w.s{color:#d33}.cal .g span.t,.cal .g span.w.t{color:#2f6fd1}
+.cal .g span.r{background:#e6f0ff;border-color:#b9d0f5}.cal .g span.l{background:#ffe9a8;border-color:#e6c14a}.cal .g span.h{background:#fde2e2;border-color:#f2a7a7;color:#c22;font-weight:700}
+.cal .g small{display:block;font-size:9px;font-weight:600;margin-top:2px;line-height:1.1;word-break:keep-all}
+</style>`;
 
 export function registerHolidayCalc(app: Express, h: CalcHelpers, relatedBox: (slug: string) => string, formCss: string) {
   app.get("/calc/holiday-leave", (req, res, next) => {
@@ -156,7 +183,7 @@ export function registerHolidayCalc(app: Express, h: CalcHelpers, relatedBox: (s
     const js = PAGE_JS.replace("__HOL__", () => JSON.stringify(hol));
     const yearOpts = HOL_YEARS.map((y, i) => `<option value="${y}"${i === 0 ? " selected" : ""}>${y}년</option>`).join("");
     const kOpts = Array.from({ length: 11 }, (_, i) => `<option value="${i}"${i === 3 ? " selected" : ""}>${i === 0 ? "연차 안 쓰고" : i + "일"}</option>`).join("");
-    const body = `${formCss}<h1>연휴·연차 붙여 쓰기 계산기</h1><p class="meta">연차를 며칠 쓰면 공휴일과 주말이 이어져 얼마나 길게 쉴 수 있는지 계산합니다. ${HOL_CHECKED} 확인 · 「관공서의 공휴일에 관한 규정」 기준</p>
+    const body = `${formCss}${CAL_CSS}<h1>연휴·연차 붙여 쓰기 계산기</h1><p class="meta">연차를 며칠 쓰면 공휴일과 주말이 이어져 얼마나 길게 쉴 수 있는지 계산합니다. ${HOL_CHECKED} 확인 · 「관공서의 공휴일에 관한 규정」 기준</p>
 <div class="calc box">
 <div class="row"><div><label for="yr">연도</label><select id="yr">${yearOpts}</select></div><div><label for="k">쓸 수 있는 연차 일수</label><select id="k">${kOpts}</select></div></div>
 <label class="ck"><input id="sat" type="checkbox"> 토요일에도 일합니다<small style="font-weight:400;margin:0">체크하면 토요일도 연차를 써야 쉬는 날로 계산합니다.</small></label>
