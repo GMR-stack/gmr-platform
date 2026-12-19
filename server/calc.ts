@@ -123,6 +123,53 @@ function calcLeave(i){
 }
 `;
 
+// 근로기준법 제18조 제3항·제55조 제1항, 같은 법 시행령 제30조 제1항, 최저임금법 시행령 제5조(환산). 최저임금 10,320원(2026년).
+export const WH_JS = `
+var WH_MIN=10320,WH_WK=365/7/12;
+function calcWH(i){
+  var H=i.hours||0;
+  if(H<=0)return{error:"1주 소정근로시간을 입력해 주세요."};
+  if(H>68)return{error:"1주 소정근로시간이 너무 큽니다. 다시 확인해 주세요."};
+  if(!(i.amount>0))return{error:(i.mode==="month"?"월급":"시급")+"을 입력해 주세요."};
+  var wh=Math.min(H,40)/40*8;
+  var out={hours:H,whHours:wh,none:H<15};
+  var monthBasis=Math.round((H+wh)*WH_WK);
+  out.monthBasis=monthBasis;
+  var wage=i.mode==="month"?i.amount/monthBasis:i.amount;
+  out.wage=wage;
+  out.weekly=wh*wage;
+  out.monthly=wh*wage*WH_WK;
+  out.minOk=wage>=WH_MIN;
+  out.minWage=WH_MIN;
+  return out;
+}
+`;
+
+const WH_PAGE_JS = `
+(function(){
+${WH_JS}
+function n(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)||v<0?0:v;}
+function won(v){return Math.round(v).toLocaleString("ko-KR")+"원";}
+function run(){
+  var mode=document.getElementById("mode").value;
+  document.getElementById("amtLabel").textContent=mode==="month"?"월급 (원)":"시급 (원)";
+  var r=calcWH({mode:mode,amount:n("amt"),hours:n("hrs")});
+  var out=document.getElementById("out");
+  if(r.error){out.innerHTML='<p class="sum">'+r.error+'</p>';return;}
+  var h="";
+  if(r.none){out.innerHTML='<div class="sum"><b>1주 소정근로시간이 15시간 미만이면 주휴수당이 없습니다.</b><br>근로기준법 제18조 제3항에 따라 4주 평균 1주 15시간 미만 근로자에게는 유급휴일 규정이 적용되지 않습니다.</div>';return;}
+  h+='<div class="sum"><b>주휴수당 1주 '+won(r.weekly)+' · 한 달 약 '+won(r.monthly)+(mode==="month"?' (월급에 포함된 금액)':'')+'</b><br>'+(mode==="month"?'월급제는 월급에 주휴수당이 이미 들어 있다고 보고 계산한 금액이며, 월급 외에 더 받는 돈이 아닙니다. ':'시급제는 시급 외에 따로 받는 돈입니다. ')+'1주 소정근로일을 개근한 주마다 받고, 한 주에 하루라도 결근하면 그 주의 주휴수당은 없습니다. 월 금액은 한 달을 4.345주로 보고 환산했습니다.</div>';
+  h+='<table><tbody><tr><td>1주 주휴시간</td><td>'+r.whHours+'시간</td></tr>';
+  if(mode==="month")h+='<tr><td>월 환산 기준 시간 (주휴 포함)</td><td>약 '+r.monthBasis+'시간</td></tr>';
+  h+='<tr><td>시간당 임금'+(mode==="month"?' (월급 ÷ 환산 시간)':'')+'</td><td>'+won(r.wage)+'</td></tr></tbody></table>';
+  h+=r.minOk?'<p class="meta">시간당 임금이 2026년 최저임금 10,320원 이상입니다.</p>':'<div class="sum"><b>시간당 임금이 2026년 최저임금 10,320원보다 낮습니다.</b><br>'+(mode==="month"?'월급을 주휴시간까지 포함한 시간으로 나눠 비교한 결과입니다.':'')+'</div>';
+  out.innerHTML=h;
+}
+["mode","amt","hrs"].forEach(function(id){var e=document.getElementById(id);e.addEventListener("input",run);e.addEventListener("change",run);});
+run();
+})();
+`;
+
 // 고용보험법 제40조·제45조·제46조·제48~50조·별표 1, 같은 법 시행령 제68조. 최저임금은 최저임금위원회 공개 자료(2026년 시간급 10,320원).
 export const UI_JS = `
 var UI_MIN_WAGE=10320,UI_CAP_BASE=113500;
@@ -315,11 +362,32 @@ export function registerCalc(app: Express, h: CalcHelpers) {
     if (h.skip(req)) return next();
     const body = `<h1>계산기</h1><p class="meta" style="margin-bottom:22px">법령 조문으로 확인한 공식으로 계산합니다. 입력한 값은 이 화면에서만 계산되고 저장·전송되지 않습니다.</p>
 <div class="grid" style="grid-template-columns:1fr"><a class="post" href="/calc/inheritance-tax"><span class="pill">돈·제도</span><b>상속세 계산기</b><span class="d">일괄공제·배우자공제를 반영해 예상 상속세를 계산합니다. 2026년 12월 기준.</span></a>
+<a class="post" href="/calc/weekly-holiday-pay"><span class="pill">일·노동</span><b>주휴수당 계산기</b><span class="d">시급 또는 월급과 주 근로시간으로 주휴수당과 최저임금 충족 여부를 계산합니다. 2026년 12월 기준.</span></a>
 <a class="post" href="/calc/unemployment-benefit"><span class="pill">일·노동</span><b>실업급여(구직급여) 계산기</b><span class="d">이직 전 임금과 나이·가입기간으로 1일 금액과 받을 수 있는 일수를 계산합니다. 2026년 12월 기준.</span></a>
 <a class="post" href="/calc/gift-tax"><span class="pill">돈·제도</span><b>증여세 계산기</b><span class="d">증여재산공제와 10년 합산을 반영해 예상 증여세를 계산합니다. 2026년 12월 기준.</span></a>
 <a class="post" href="/calc/leave-days"><span class="pill">일·노동</span><b>연차휴가 일수 계산기</b><span class="d">입사일과 기준일로 발생하는 연차 일수를 계산합니다. 2026년 12월 기준.</span></a>
 <a class="post" href="/calc/severance-pay"><span class="pill">일·노동</span><b>퇴직금 계산기</b><span class="d">재직기간과 최근 3개월 임금으로 예상 퇴직금을 계산합니다. 2026년 12월 기준.</span></a></div>`;
     h.send(res, 200, h.layout({ title: "계산기 | GMR", description: "법령 조문으로 확인한 공식으로 계산하는 상속세 등 생활 계산기 모음.", canonical: `${h.site}/calc`, body }));
+  });
+
+  app.get("/calc/weekly-holiday-pay", (req, res, next) => {
+    if (h.skip(req)) return next();
+    const body = `${FORM_CSS}<h1>주휴수당 계산기</h1><p class="meta">시급 또는 월급과 주 근로시간으로 주휴수당과 최저임금 충족 여부를 계산합니다. 2026년 12월 19일 확인 · 「근로기준법」 2026년 12월 10일 시행 기준</p>
+<div class="calc box">
+<label for="mode">임금 형태</label><select id="mode"><option value="hour">시급제</option><option value="month">월급제</option></select>
+<label for="amt" id="amtLabel">시급 (원)</label><input id="amt" type="number" min="0" step="10" value="10320">
+<label for="hrs">1주 소정근로시간<small>근로계약서에 적은 1주 근로시간(휴게시간 제외). 주 5일 8시간이면 40</small></label><input id="hrs" type="number" min="0" max="68" step="0.5" value="40">
+</div>
+<div id="out"></div>
+<h2>주휴수당은 어떤 조건에서 받나요?</h2>
+<p>1주 동안 정해진 근로일을 개근하고, 1주 소정근로시간이 15시간 이상이어야 합니다. 1주 소정근로시간이 40시간 이상이면 하루치(8시간) 임금을, 40시간보다 적으면 (1주 소정근로시간 ÷ 40 × 8)시간치 임금을 줍니다. 상시 근로자가 4명 이하인 사업장도 적용됩니다.</p>
+<h2>이 계산에 빠진 항목은 무엇인가요?</h2>
+<p>주중에 입사·퇴사하는 주, 휴일·공휴일이 낀 주, 최저임금에 넣는 임금과 넣지 않는 임금의 구분(상여금·복리후생비 등), 근로일이 주마다 달라지는 경우, 통상임금에 포함되는 고정 수당, 초과근로 가산수당은 계산하지 않았습니다. 월급제의 환산 기준 시간은 (1주 소정근로시간 + 주휴시간) × 365 ÷ 7 ÷ 12를 반올림한 값입니다. 해당하면 고용노동부(1350)에 확인하세요.</p>
+<h2>어떤 조문으로 계산했나요?</h2>
+<p>「근로기준법」 제55조 제1항(1주에 평균 1회 이상 유급휴일), 같은 법 시행령 제30조 제1항(1주 소정근로일을 개근한 사람에게 부여), 「근로기준법」 제18조 제3항(1주 소정근로시간 15시간 미만은 적용 제외), 「최저임금법 시행령」 제5조(월급을 시간급으로 환산할 때 주휴시간 포함)를 기준으로 했습니다. 주휴시간이 1주 소정근로시간에 비례한다는 계산은 법 조문이 아니라 고용노동부 행정해석을 따른 것입니다. 2026년 최저임금은 시간당 10,320원(최저임금위원회 공개 자료)입니다.</p>
+<div class="src">참고용 계산이며 법적 효력이 없습니다. 실제 지급은 근로계약과 회사 규정, 고용노동부 상담으로 확인하세요.</div>
+<script>${WH_PAGE_JS}</script>`;
+    h.send(res, 200, h.layout({ title: "주휴수당 계산기 | GMR", description: "시급 또는 월급과 주 근로시간으로 주휴수당과 최저임금 충족 여부를 계산합니다. 근로기준법 기준, 2026년 12월 확인.", canonical: `${h.site}/calc/weekly-holiday-pay`, body }));
   });
 
   app.get("/calc/unemployment-benefit", (req, res, next) => {
