@@ -1,4 +1,5 @@
 import type { Express, Request, Response, NextFunction } from "express";
+import { registerBlog } from "./blog";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertReportSchema } from "@shared/schema";
@@ -120,6 +121,8 @@ export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+
+  registerBlog(app);
 
   app.get("/sitemap.xml", (_req, res) => {
     // Static — no longer pulls report URLs from the DB. That DB (a paused,
