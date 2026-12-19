@@ -80,17 +80,19 @@ const CSS = `
 body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;color:var(--ink);background:#fff;line-height:1.8;font-size:17px;word-break:keep-all}
 a{color:var(--ac)}
 .hd{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-.hd div{max-width:960px;margin:0 auto;padding:0 20px;height:60px;display:flex;justify-content:space-between;align-items:center}
+.hd div{max-width:1080px;margin:0 auto;padding:0 20px;height:60px;display:flex;justify-content:space-between;align-items:center}
 .logo{display:flex;align-items:center;gap:9px;color:var(--ink);text-decoration:none;font-weight:800;font-size:20px;letter-spacing:.5px}
 .logo img{width:34px;height:34px;border-radius:50%;object-fit:cover}
 nav.top{display:flex;gap:22px;font-size:15px}nav.top a{color:var(--sub);text-decoration:none;font-weight:600}nav.top a:hover{color:var(--ac)}
 main{max-width:720px;margin:0 auto;padding:36px 20px 72px}
-.wrap{max-width:960px;margin:0 auto;padding:0 20px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
 h1{font-size:30px;line-height:1.4;margin:6px 0 14px;letter-spacing:-.3px}h2{font-size:22px;margin:42px 0 10px;line-height:1.4}h3{font-size:18px;margin:28px 0 6px}
 .meta{color:var(--sub);font-size:14px}
 table{border-collapse:collapse;width:100%;margin:18px 0;font-size:15px}th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}th{background:var(--bg)}
 blockquote{margin:16px 0;padding:6px 16px;border-left:4px solid var(--ac);background:var(--ac2);color:#234}
-.hero{background:var(--bg);border-bottom:1px solid var(--line)}
+.hero{background:linear-gradient(180deg,#eef4fc 0%,#f7f9fb 100%);border-bottom:1px solid var(--line)}
+.btn2{display:inline-block;margin:26px 0 0 10px;border:1.5px solid var(--ac);color:var(--ac)!important;padding:10.5px 22px;border-radius:10px;font-weight:700;text-decoration:none;background:#fff}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}@media(max-width:820px){.cols{grid-template-columns:1fr}}
 .hero .wrap{padding-top:72px;padding-bottom:64px}
 .hero .tag{display:inline-block;background:var(--ac2);color:var(--ac);font-weight:700;font-size:13px;padding:4px 12px;border-radius:99px;margin-bottom:18px}
 .hero h1{font-size:42px;line-height:1.3;margin:0 0 16px;letter-spacing:-.8px}.hero p{margin:0;max-width:560px;color:var(--sub);font-size:18px}
@@ -101,9 +103,9 @@ blockquote{margin:16px 0;padding:6px 16px;border-left:4px solid var(--ac);backgr
 .post:hover{border-color:var(--ac);box-shadow:0 6px 20px rgba(20,86,184,.12);transform:translateY(-2px)}
 .post b{display:block;font-size:18px;line-height:1.5;margin:8px 0 6px}.post span.d{display:block;color:var(--sub);font-size:14.5px;line-height:1.65}
 .pill{display:inline-block;background:var(--ac2);color:var(--ac);font-size:12.5px;font-weight:700;padding:2px 10px;border-radius:99px}
-.date{display:block;margin-top:12px;color:#8a95a1;font-size:13px}
+.date{display:block;margin-top:12px;color:#5a6672;font-size:13.5px}
 .more{display:inline-block;margin-top:18px;font-weight:700;text-decoration:none}
-.svc{display:flex;gap:16px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:20px;background:var(--bg)}
+.svc{display:flex;gap:16px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:20px;background:#fff;transition:.15s}.svc:hover{border-color:var(--ac);box-shadow:0 6px 20px rgba(20,86,184,.12)}
 .svc img{width:52px;height:52px;border-radius:22%}.svc b{font-size:18px}.svc p{margin:2px 0 6px;color:var(--sub);font-size:15px}
 .toc{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:18px 0 8px;font-size:15px}
 .toc b{display:block;margin-bottom:4px}.toc ol{margin:0;padding-left:20px}.toc a{text-decoration:none}
@@ -124,7 +126,7 @@ function layout(opts: { title: string; description: string; canonical: string; b
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${t}</title><meta name="description" content="${d}">
 <meta name="google-site-verification" content="q488bxxFjQaUip4Kl15ggezdNHRj0fXomMjHrNK6XMI"><meta name="naver-site-verification" content="60c99f5a4ecb2d8158e42de755c89b6f720ea74a">
-<link rel="canonical" href="${opts.canonical}"><link rel="alternate" type="application/rss+xml" title="GMR 블로그" href="${BASE}/rss.xml">${opts.noindex ? '<meta name="robots" content="noindex">' : ""}
+<link rel="icon" href="/gmr-logo.jpg"><link rel="canonical" href="${opts.canonical}"><link rel="alternate" type="application/rss+xml" title="GMR 블로그" href="${BASE}/rss.xml">${opts.noindex ? '<meta name="robots" content="noindex">' : ""}
 <meta property="og:type" content="${opts.ogType || "website"}"><meta property="og:locale" content="ko_KR"><meta property="og:title" content="${t}"><meta property="og:description" content="${d}"><meta property="og:url" content="${opts.canonical}">
 <style>${CSS}</style>${ld}</head><body>
 <div class="hd"><div><a class="logo" href="/"><img src="/gmr-logo.jpg" alt="GMR" width="34" height="34">GMR</a><nav class="top"><a href="${BASE}">블로그</a><a href="/calc">계산기</a><a href="/#services">서비스</a><a href="/about">소개</a><a href="/contact">문의</a></nav></div></div>
@@ -166,11 +168,13 @@ export function registerBlog(app: Express) {
   app.get("/", (req, res, next) => {
     if (skipOnCardlogueHost(req)) return next();
     const ps = recent();
-    const body = `<section class="hero"><div class="wrap"><span class="tag">공식 자료로 확인합니다</span><h1>제도와 숫자,<br>원문까지 확인해서 쉽게 풀어 드립니다</h1><p>달라지는 제도·지원금, 숫자로 보는 생활, AI 사용법을 법령과 공식 통계로 확인해 정리합니다.</p><a class="btn" href="${BASE}">최신 글 보기</a></div></section>
-<div class="wrap"><section class="sec"><h2>최근 글</h2>${ps.length ? `<div class="grid">${postItems(ps)}</div><a class="more" href="${BASE}">글 전체 보기 →</a>` : "<p>준비 중입니다.</p>"}</section>
-<section class="sec"><h2>계산기</h2><a class="post" href="/calc/inheritance-tax"><span class="pill">돈·제도</span><b>상속세 계산기</b><span class="d">일괄공제·배우자공제를 반영해 예상 상속세를 계산합니다.</span></a><a class="post" href="/calc/severance-pay" style="margin-top:14px"><span class="pill">일·노동</span><b>퇴직금 계산기</b><span class="d">재직기간과 최근 3개월 임금으로 예상 퇴직금을 계산합니다.</span></a><a class="more" href="/calc">계산기 전체 보기 →</a></section>
-<section class="sec" id="services"><h2>서비스</h2><div class="svc"><img src="/cardlogue-icon.png" alt="Cardlogue"><div><b>Cardlogue</b><p>명함을 찍으면 AI가 정리해 주는 명함 스캐너, 팀 명함첩.</p><a class="more" style="margin:0" href="/cardlogue">Cardlogue 알아보기 →</a></div></div></section>
-<section class="sec"><h2>GMR은 어떤 곳인가요?</h2><p>GMR은 앱과 웹 서비스를 운영하며, 생활에 필요한 제도와 숫자를 정리하는 정보 블로그도 함께 운영합니다. 블로그에는 직접 확인한 공식 자료만 정리합니다. <a href="/about">자세히 보기</a></p></section></div>`;
+    const body = `<section class="hero"><div class="wrap"><span class="tag">공식 자료로 확인합니다</span><h1>제도와 숫자,<br>원문까지 확인해서 쉽게 풀어 드립니다</h1><p>달라지는 제도·지원금, 숫자로 보는 생활, AI 사용법을 법령과 공식 통계로 확인해 정리합니다.</p><a class="btn" href="${BASE}">최신 글 보기</a><a class="btn2" href="/calc">계산기 바로가기</a></div></section>
+<div class="wrap"><div class="cols">
+<section class="sec"><h2>최근 글</h2>${ps.length ? `<div class="grid" style="grid-template-columns:1fr">${postItems(ps.slice(0, 3))}</div><a class="more" href="${BASE}">글 전체 보기 →</a>` : "<p>준비 중입니다.</p>"}</section>
+<section class="sec"><h2>계산기</h2><div class="grid" style="grid-template-columns:1fr"><a class="post" href="/calc/inheritance-tax"><span class="pill">돈·제도</span><b>상속세 계산기</b><span class="d">일괄공제·배우자공제를 반영해 예상 상속세를 계산합니다.</span></a><a class="post" href="/calc/severance-pay"><span class="pill">일·노동</span><b>퇴직금 계산기</b><span class="d">재직기간과 최근 3개월 임금으로 예상 퇴직금을 계산합니다.</span></a></div><a class="more" href="/calc">계산기 전체 보기 →</a></section>
+</div>
+<section class="sec" id="services"><h2>서비스</h2><a class="svc" href="/cardlogue" style="text-decoration:none;color:inherit"><img src="/cardlogue-icon.png" alt="Cardlogue"><div><b>Cardlogue</b><p>명함을 찍으면 AI가 정리해 주는 명함 스캐너, 팀 명함첩.</p><span class="more" style="margin:0">Cardlogue 알아보기 →</span></div></a></section>
+<section class="sec"><h2>GMR은 어떤 곳인가요?</h2><p>GMR은 생활에 필요한 제도와 숫자를 법령·공식 통계로 확인해 정리하고, 그 근거로 계산기와 앱 서비스를 만듭니다. 글마다 확인한 자료와 날짜를 적습니다. <a href="/about">자세히 보기</a></p></section></div>`;
     send(res, 200, layout({ title: "GMR — 공식 자료로 확인한 제도·숫자·AI 사용법", description: "제도·지원금, 숫자로 보는 생활, AI 사용법을 공식 자료로 확인해 정리하는 블로그와 The Navy의 앱 서비스.", canonical: `${SITE}/`, body, wide: true, jsonLd: { "@context": "https://schema.org", "@type": "Organization", name: "GMR", alternateName: "Global Market Radar", url: SITE, logo: `${SITE}/navy-icon.png`, email: EMAIL } }));
   });
 
