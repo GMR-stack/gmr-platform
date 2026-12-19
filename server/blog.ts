@@ -104,6 +104,11 @@ blockquote{margin:16px 0;padding:6px 16px;border-left:4px solid var(--ac);backgr
 .more{display:inline-block;margin-top:18px;font-weight:700;text-decoration:none}
 .svc{display:flex;gap:16px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:20px;background:var(--bg)}
 .svc img{width:52px;height:52px;border-radius:22%}.svc b{font-size:18px}.svc p{margin:2px 0 6px;color:var(--sub);font-size:15px}
+.toc{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:18px 0 8px;font-size:15px}
+.toc b{display:block;margin-bottom:4px}.toc ol{margin:0;padding-left:20px}.toc a{text-decoration:none}
+.sum{background:var(--ac2);border-radius:12px;padding:14px 18px;margin:16px 0;font-size:16px}.sum b{color:var(--ac)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}.chips a{padding:6px 14px;border:1px solid var(--line);border-radius:99px;text-decoration:none;color:var(--sub);font-size:14.5px;font-weight:600}.chips a.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.rel{margin-top:44px;padding-top:8px;border-top:1px solid var(--line)}.rel h2{font-size:20px;margin:22px 0 14px}
 .src{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);color:var(--sub);font-size:14px}
 .draft{background:#fff3cd;padding:2px 8px;border-radius:6px;font-size:13px;margin-left:8px}
 footer{background:#10202b;color:#a9b6c2;margin-top:56px;font-size:14px}footer .wrap{padding-top:32px;padding-bottom:32px}
@@ -118,7 +123,7 @@ function layout(opts: { title: string; description: string; canonical: string; b
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${t}</title><meta name="description" content="${d}">
 <meta name="google-site-verification" content="q488bxxFjQaUip4Kl15ggezdNHRj0fXomMjHrNK6XMI"><meta name="naver-site-verification" content="60c99f5a4ecb2d8158e42de755c89b6f720ea74a">
-<link rel="canonical" href="${opts.canonical}">${opts.noindex ? '<meta name="robots" content="noindex">' : ""}
+<link rel="canonical" href="${opts.canonical}"><link rel="alternate" type="application/rss+xml" title="GMR 블로그" href="${BASE}/rss.xml">${opts.noindex ? '<meta name="robots" content="noindex">' : ""}
 <meta property="og:type" content="${opts.ogType || "website"}"><meta property="og:locale" content="ko_KR"><meta property="og:title" content="${t}"><meta property="og:description" content="${d}"><meta property="og:url" content="${opts.canonical}">
 <style>${CSS}</style>${ld}</head><body>
 <div class="hd"><div><a class="logo" href="/"><img src="/gmr-logo.jpg" alt="GMR" width="34" height="34">GMR</a><nav class="top"><a href="${BASE}">블로그</a><a href="/#services">서비스</a><a href="/about">소개</a><a href="/contact">문의</a></nav></div></div>
@@ -131,6 +136,21 @@ function send(res: Response, status: number, html: string) {
   res.status(status).setHeader("Content-Type", "text/html; charset=utf-8");
   res.setHeader("Cache-Control", PREVIEW ? "no-store" : "public, max-age=300");
   res.send(html);
+}
+
+function withHeadingIds(html: string): { html: string; toc: { id: string; text: string }[] } {
+  const toc: { id: string; text: string }[] = [];
+  const out = html.replace(/<h2>([\s\S]*?)<\/h2>/g, (_m, inner: string) => {
+    const id = `s${toc.length + 1}`;
+    toc.push({ id, text: inner.replace(/<[^>]+>/g, "") });
+    return `<h2 id="${id}">${inner}</h2>`;
+  });
+  return { html: out, toc };
+}
+
+function chips(active: string): string {
+  const all = [["", "전체", BASE], ...Object.entries(PILLARS).map(([k, v]) => [k, v, `${BASE}/topic/${k}`])];
+  return `<div class="chips">${all.map(([k, v, h]) => `<a href="${h}"${k === active ? ' class="on"' : ""}>${v}</a>`).join("")}</div>`;
 }
 
 export function registerBlog(app: Express) {
@@ -167,7 +187,7 @@ export function registerBlog(app: Express) {
   app.get([BASE, `${BASE}/`], (req, res, next) => {
     if (skipOnCardlogueHost(req)) return next();
     const posts = loadPosts();
-    const body = `<h1>블로그</h1><p class="meta" style="margin-bottom:24px">제도·지원금, 숫자로 보는 생활, AI 사용법을 공식 자료로 확인해 정리합니다.</p>${
+    const body = `<h1>블로그</h1><p class="meta" style="margin-bottom:24px">제도·지원금, 숫자로 보는 생활, AI 사용법을 공식 자료로 확인해 정리합니다.</p>${chips("")}${
       posts.length ? `<div class="grid" style="grid-template-columns:1fr">${postItems(posts)}</div>` : "<p>준비 중입니다.</p>"
     }`;
     send(
@@ -183,6 +203,27 @@ export function registerBlog(app: Express) {
     );
   });
 
+  app.get(`${BASE}/topic/:pillar`, (req, res, next) => {
+    if (skipOnCardlogueHost(req)) return next();
+    const key = req.params.pillar;
+    const label = PILLARS[key];
+    if (!label) return next();
+    const posts = loadPosts().filter((p) => p.pillar === key);
+    const body = `<h1>${label}</h1><p class="meta" style="margin-bottom:18px">${label} 주제의 글 모음입니다.</p>${chips(key)}${
+      posts.length ? `<div class="grid" style="grid-template-columns:1fr">${postItems(posts)}</div>` : "<p>준비 중입니다.</p>"
+    }`;
+    send(res, 200, layout({ title: `${label} | GMR 블로그`, description: `${label} 주제의 글 모음`, canonical: `${SITE}${BASE}/topic/${key}`, body, noindex: posts.length === 0 }));
+  });
+
+  app.get(`${BASE}/rss.xml`, (req, res, next) => {
+    if (skipOnCardlogueHost(req)) return next();
+    const posts = loadPosts().filter((p) => !p.draft).slice(0, 30);
+    const items = posts
+      .map((p) => `<item><title>${escapeHtml(p.title)}</title><link>${SITE}${BASE}/${p.slug}</link><guid>${SITE}${BASE}/${p.slug}</guid><pubDate>${new Date(p.date + "T09:00:00+09:00").toUTCString()}</pubDate><description>${escapeHtml(p.description)}</description></item>`)
+      .join("");
+    res.type("application/rss+xml").send(`<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>GMR 블로그</title><link>${SITE}${BASE}</link><description>제도·지원금, 숫자로 보는 생활, AI 사용법을 공식 자료로 확인해 정리합니다.</description><language>ko</language>${items}</channel></rss>`);
+  });
+
   app.get(`${BASE}/:slug`, (req, res, next) => {
     if (skipOnCardlogueHost(req)) return next();
     const post = loadPosts().find((p) => p.slug === req.params.slug);
@@ -194,9 +235,15 @@ export function registerBlog(app: Express) {
       );
     }
     const url = `${SITE}${BASE}/${post.slug}`;
-    const body = `<article><h1>${escapeHtml(post.title)}${post.draft ? '<span class="draft">초안</span>' : ""}</h1><div class="meta">${post.date}${
+    const { html: bodyHtml, toc } = withHeadingIds(post.html);
+    const summary = post.description ? `<div class="sum"><b>한 줄 요약</b><br>${escapeHtml(post.description)}</div>` : "";
+    const tocHtml = toc.length >= 3 ? `<nav class="toc"><b>목차</b><ol>${toc.map((t) => `<li><a href="#${t.id}">${escapeHtml(t.text)}</a></li>`).join("")}</ol></nav>` : "";
+    const others = loadPosts().filter((p) => !p.draft && p.slug !== post.slug);
+    const related = [...others.filter((p) => p.pillar === post.pillar), ...others.filter((p) => p.pillar !== post.pillar)].slice(0, 3);
+    const relHtml = related.length ? `<section class="rel"><h2>같이 보면 좋은 글</h2><div class="grid" style="grid-template-columns:1fr">${postItems(related)}</div></section>` : "";
+    const body = `<article><span class="pill">${PILLARS[post.pillar] || "생활 정보"}</span><h1>${escapeHtml(post.title)}${post.draft ? '<span class="draft">초안</span>' : ""}</h1><div class="meta">${post.date}${
       post.updated !== post.date ? ` (수정 ${post.updated})` : ""
-    }</div>${post.html}</article><p><a href="${BASE}">← 블로그 목록</a></p>`;
+    }</div>${summary}${tocHtml}${bodyHtml}</article>${relHtml}<p><a href="${BASE}">← 블로그 목록</a></p>`;
     send(
       res,
       200,
@@ -232,6 +279,7 @@ export function registerBlog(app: Express) {
       `  <url><loc>${SITE}/about</loc></url>`,
       `  <url><loc>${SITE}/contact</loc></url>`,
       posts.length ? `  <url><loc>${SITE}${BASE}</loc></url>` : "",
+      ...Object.keys(PILLARS).filter((k) => posts.some((p) => p.pillar === k)).map((k) => `  <url><loc>${SITE}${BASE}/topic/${k}</loc></url>`),
       ...posts.map((p) => `  <url><loc>${SITE}${BASE}/${p.slug}</loc><lastmod>${p.updated}</lastmod></url>`),
     ]
       .filter(Boolean)
