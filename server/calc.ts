@@ -32,7 +32,7 @@ function calcInherit(i){
   var spouseDed=0,limit=0,share=0;
   if(hasSp){
     share=kids<1?1:1.5/(1.5+kids);
-    limit=Math.floor(base*share);
+    limit=Math.floor((base+(i.funeral||0))*share);
     var actual=(i.spouseActual==null)?limit:i.spouseActual;
     spouseDed=actual<5e8?5e8:Math.min(actual,limit,3e9);
   }
@@ -54,7 +54,7 @@ function run(){
   var sp=document.getElementById("spouse").value==="1";
   document.getElementById("spBox").style.display=sp?"block":"none";
   var raw=document.getElementById("spAct").value.trim();
-  var r=calcInherit({base:n("base")*1e8,spouse:sp,kids:Math.floor(n("kids")),minorYears:Math.floor(n("minorYears")),seniors:Math.floor(n("seniors")),disabledYears:Math.floor(n("disYears")),spouseActual:(sp&&raw!=="")?parseFloat(raw)*1e8:null,filed:document.getElementById("filed").checked});
+  var r=calcInherit({base:n("base")*1e8,spouse:sp,kids:Math.floor(n("kids")),minorYears:Math.floor(n("minorYears")),seniors:Math.floor(n("seniors")),disabledYears:Math.floor(n("disYears")),spouseActual:(sp&&raw!=="")?parseFloat(raw)*1e8:null,funeral:n("funeral")*1e4,filed:document.getElementById("filed").checked});
   var out=document.getElementById("out");
   if(r.error){out.innerHTML='<p class="sum">'+r.error+'</p>';return;}
   var rows=[["상속세 과세가액",man(r.base)],[r.spouseOnly?"기초공제+인적공제(배우자 단독 상속)":(r.lump>5e8?"일괄공제 대신 기초공제+인적공제":"일괄공제"),man(r.lump)]];
@@ -65,7 +65,7 @@ function run(){
   if(r.taxable<5e5&&r.base>0)h+='<p class="meta">과세표준이 50만 원 미만이면 상속세가 부과되지 않습니다.</p>';
   out.innerHTML=h;
 }
-["base","spouse","spAct","kids","minorYears","seniors","disYears","filed"].forEach(function(id){var e=document.getElementById(id);e.addEventListener("input",run);e.addEventListener("change",run);});
+["base","spouse","spAct","kids","minorYears","seniors","disYears","funeral","filed"].forEach(function(id){var e=document.getElementById(id);e.addEventListener("input",run);e.addEventListener("change",run);});
 run();
 })();
 `;
@@ -97,13 +97,14 @@ export function registerCalc(app: Express, h: CalcHelpers) {
 <div class="row"><div><label for="minorYears">미성년자 공제 연수 합계<small>미성년 상속인·동거가족 각각의 "19세가 될 때까지 남은 햇수"를 더한 값. 1년 미만은 1년. 없으면 0</small></label><input id="minorYears" type="number" min="0" step="1" value="0"></div>
 <div><label for="seniors">65세 이상 상속인·동거가족 수 (배우자 제외)</label><input id="seniors" type="number" min="0" step="1" value="0"></div></div>
 <label for="disYears">장애인 공제 연수 합계<small>장애인 상속인·동거가족 각각의 기대여명 연수(통계청 고시표)를 더한 값. 없으면 0</small></label><input id="disYears" type="number" min="0" step="1" value="0">
+<label for="funeral">그중 장례비용 (만 원)<small>배우자 공제 한도 계산에만 쓰입니다. 장례비용은 500만~1,000만 원(봉안시설은 별도 최대 500만 원)까지 인정됩니다. 모르면 0 (시행령 제17조 문언 기준)</small></label><input id="funeral" type="number" min="0" step="10" value="0">
 <label class="ck"><input id="filed" type="checkbox" checked> 기한 안에 신고해 신고세액공제 3%를 받는다</label>
 </div>
 <div id="out"></div>
 <h2>이 계산에 빠진 항목은 무엇인가요?</h2>
-<p>금융재산 상속공제, 동거주택 상속공제, 미리 증여한 재산의 합산, 유언으로 다른 사람에게 준 재산, 상속을 포기한 사람이 있는 경우, 감정평가 수수료 공제, 자녀가 없는 경우의 직계존속 상속은 계산하지 않았습니다. 해당하면 실제 세액이 달라지니 세무서나 세무사에게 확인하세요.</p>
+<p>비과세 상속재산, 가업·영농 상속공제, 금융재산 상속공제, 동거주택 상속공제, 미리 증여한 재산의 합산, 증여세액공제 등 다른 세액공제, 최대주주 주식 할증, 유언으로 다른 사람에게 준 재산, 상속을 포기한 사람이 있는 경우, 감정평가 수수료 공제, 자녀가 없는 경우의 직계존속 상속은 계산하지 않았습니다. 해당하면 실제 세액이 달라지니 세무서나 세무사에게 확인하세요.</p>
 <h2>어떤 조문으로 계산했나요?</h2>
-<p>「상속세 및 증여세법」 제18조(기초공제 2억 원), 제19조(배우자 상속공제, 한도 30억 원·최소 5억 원), 제20조(그 밖의 인적공제), 제21조(일괄공제 5억 원), 제24조·제25조(공제 한도와 과세표준), 제26조(세율), 제69조(신고세액공제 3%)와 「민법」 제1009조(배우자 법정상속분)를 기준으로 했습니다. 자세한 설명은 <a href="/ko/blog/inheritance-deduction">상속세 일괄공제 5억 원, 누구나 받을 수 있을까요?</a> 글에 정리했습니다.</p>
+<p>「상속세 및 증여세법」 제18조(기초공제 2억 원), 제19조(배우자 상속공제, 한도 30억 원·최소 5억 원), 제20조(그 밖의 인적공제), 제21조(일괄공제 5억 원), 제24조·제25조(공제 한도와 과세표준), 제26조(세율), 제69조(신고세액공제 3%), 같은 법 시행령 제9조(장례비용)·제17조(배우자 공제 한도 계산의 재산 범위)와 「민법」 제1009조(배우자 법정상속분)를 기준으로 했습니다. 자세한 설명은 <a href="/ko/blog/inheritance-deduction">상속세 일괄공제 5억 원, 누구나 받을 수 있을까요?</a> 글에 정리했습니다.</p>
 <div class="src">참고용 계산이며 법적 효력이 없습니다. 실제 신고와 납부는 세무서나 세무사에게 확인하세요.</div>
 <script>${PAGE_JS}</script>`;
     h.send(res, 200, h.layout({ title: "상속세 계산기 | GMR", description: "일괄공제와 배우자 상속공제를 반영해 예상 상속세를 계산합니다. 법 조문 기준, 2026년 12월 확인.", canonical: `${h.site}/calc/inheritance-tax`, body }));
