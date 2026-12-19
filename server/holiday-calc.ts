@@ -121,6 +121,7 @@ var HOL=__HOL__;
 ${HOLIDAY_JS}
 var WD=["일","월","화","수","목","금","토"];
 function g(id){return document.getElementById(id).value;}
+function sd(s){var p=s.split("-");return +p[1]+"/"+(+p[2])+"("+WD[hWd(hDay(s))]+")";}
 function md(s){var p=s.split("-");return +p[1]+"월 "+(+p[2])+"일("+WD[hWd(hDay(s))]+")";}
 function run(){
   var year=+g("yr"),k=+g("k"),sat=document.getElementById("sat").checked;
@@ -130,11 +131,11 @@ function run(){
   if(!r.picked.length){h+='<div class="sum"><b>이 조건으로 공휴일이 낀 연휴를 만들기 어렵습니다.</b></div>';}
   else{
     h+='<div class="sum"><b>연차 '+k+'일로 만들 수 있는 연휴</b><br>길게 이어지는 순서대로 겹치지 않게 골랐습니다. 아래 표는 날짜 순서입니다.</div>';
-    h+='<table><thead><tr><th>연휴 기간</th><th>쉬는 날</th><th>연차를 쓸 날</th><th>끼는 공휴일</th></tr></thead><tbody>';
+    h+='<table><thead><tr><th style="white-space:nowrap">연휴 기간</th><th style="white-space:nowrap">쉬는 날</th><th>연차를 쓸 날</th><th>끼는 공휴일</th></tr></thead><tbody>';
     var best=0;r.picked.forEach(function(c){if(c.len>best)best=c.len;});
     r.picked.forEach(function(c){
-      var lv=c.leave.length?c.leave.map(md).join(", "):"없음(그대로 쉼)";
-      h+='<tr><td>'+md(c.from)+' ~ '+md(c.to)+'</td><td>'+(c.len===best?"<b>"+c.len+"일</b>":c.len+"일")+'</td><td>'+lv+'</td><td>'+c.names.join(", ")+'</td></tr>';
+      var lv=c.leave.length?c.leave.map(sd).join(", "):"없음(그대로 쉼)";
+      h+='<tr><td style="white-space:nowrap">'+sd(c.from)+' ~ '+sd(c.to)+'</td><td style="white-space:nowrap">'+(c.len===best?"<b>"+c.len+"일</b>":c.len+"일")+'</td><td>'+lv+'</td><td>'+c.names.join(", ")+'</td></tr>';
     });
     h+='</tbody></table>';
   }
