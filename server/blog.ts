@@ -71,34 +71,60 @@ function loadPosts(): Post[] {
   return posts.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
 }
 
+const EMAIL = "globalmarketradar@gmail.com";
+const PILLARS: Record<string, string> = { "money-law": "돈·제도", "numbers-calendar": "날짜·숫자", "ai-howto": "AI 사용법" };
 const CSS = `
-*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;color:#1b2430;background:#fff;line-height:1.8;font-size:17px}
-a{color:#0a5bd3}header,footer{max-width:760px;margin:0 auto;padding:20px 20px}
-header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e6e9ee}
-header a{color:#0b2a4a;text-decoration:none;font-weight:700}
-main{max-width:760px;margin:0 auto;padding:28px 20px 60px}
-h1{font-size:28px;line-height:1.4;margin:8px 0 12px}h2{font-size:22px;margin:40px 0 10px;line-height:1.4}h3{font-size:18px;margin:28px 0 6px}
-.meta{color:#5b6675;font-size:14px;margin-bottom:24px}
-table{border-collapse:collapse;width:100%;margin:18px 0;font-size:15px}th,td{border:1px solid #d9dee5;padding:9px 11px;text-align:left;vertical-align:top}th{background:#f3f6fa}
-blockquote{margin:16px 0;padding:6px 16px;border-left:4px solid #0a5bd3;background:#f5f8fd;color:#334}
-.src{margin-top:40px;padding-top:16px;border-top:1px solid #e6e9ee;color:#4b5565;font-size:14px}
-ul.list{list-style:none;padding:0}ul.list li{padding:18px 0;border-bottom:1px solid #eef0f3}ul.list a{font-size:19px;font-weight:700;text-decoration:none;color:#0b2a4a}
-ul.list p{margin:6px 0 0;color:#4b5565;font-size:15px}footer{color:#6b7686;font-size:13px;border-top:1px solid #e6e9ee}
+:root{--ink:#14202b;--sub:#5a6672;--line:#e5e9ee;--bg:#f7f9fb;--ac:#0f766e;--ac2:#e6f4f1}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;color:var(--ink);background:#fff;line-height:1.8;font-size:17px;word-break:keep-all}
+a{color:var(--ac)}
+.hd{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.hd div{max-width:960px;margin:0 auto;padding:0 20px;height:60px;display:flex;justify-content:space-between;align-items:center}
+.logo{display:flex;align-items:center;gap:9px;color:var(--ink);text-decoration:none;font-weight:800;font-size:20px;letter-spacing:.5px}
+.logo i{width:22px;height:22px;border-radius:50%;border:2px solid var(--ac);position:relative;display:inline-block}
+.logo i:after{content:"";position:absolute;left:50%;top:50%;width:8px;height:2px;background:var(--ac);transform-origin:0 50%;transform:rotate(-40deg)}
+nav.top{display:flex;gap:22px;font-size:15px}nav.top a{color:var(--sub);text-decoration:none;font-weight:600}nav.top a:hover{color:var(--ac)}
+main{max-width:720px;margin:0 auto;padding:36px 20px 72px}
+.wrap{max-width:960px;margin:0 auto;padding:0 20px}
+h1{font-size:30px;line-height:1.4;margin:6px 0 14px;letter-spacing:-.3px}h2{font-size:22px;margin:42px 0 10px;line-height:1.4}h3{font-size:18px;margin:28px 0 6px}
+.meta{color:var(--sub);font-size:14px}
+table{border-collapse:collapse;width:100%;margin:18px 0;font-size:15px}th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}th{background:var(--bg)}
+blockquote{margin:16px 0;padding:6px 16px;border-left:4px solid var(--ac);background:var(--ac2);color:#234}
+.hero{background:var(--bg);border-bottom:1px solid var(--line)}
+.hero .wrap{padding-top:72px;padding-bottom:64px}
+.hero .tag{display:inline-block;background:var(--ac2);color:var(--ac);font-weight:700;font-size:13px;padding:4px 12px;border-radius:99px;margin-bottom:18px}
+.hero h1{font-size:42px;line-height:1.3;margin:0 0 16px;letter-spacing:-.8px}.hero p{margin:0;max-width:560px;color:var(--sub);font-size:18px}
+.btn{display:inline-block;margin-top:26px;background:var(--ac);color:#fff!important;padding:12px 24px;border-radius:10px;font-weight:700;text-decoration:none}
+.sec{padding:52px 0 8px}.sec h2{margin:0 0 20px;font-size:24px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.post{display:block;border:1px solid var(--line);border-radius:14px;padding:20px;text-decoration:none;color:var(--ink);background:#fff;transition:.15s}
+.post:hover{border-color:var(--ac);box-shadow:0 6px 20px rgba(15,118,110,.10);transform:translateY(-2px)}
+.post b{display:block;font-size:18px;line-height:1.5;margin:8px 0 6px}.post span.d{display:block;color:var(--sub);font-size:14.5px;line-height:1.65}
+.pill{display:inline-block;background:var(--ac2);color:var(--ac);font-size:12.5px;font-weight:700;padding:2px 10px;border-radius:99px}
+.date{display:block;margin-top:12px;color:#8a95a1;font-size:13px}
+.more{display:inline-block;margin-top:18px;font-weight:700;text-decoration:none}
+.svc{display:flex;gap:16px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:20px;background:var(--bg)}
+.svc img{width:52px;height:52px;border-radius:22%}.svc b{font-size:18px}.svc p{margin:2px 0 6px;color:var(--sub);font-size:15px}
+.src{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);color:var(--sub);font-size:14px}
 .draft{background:#fff3cd;padding:2px 8px;border-radius:6px;font-size:13px;margin-left:8px}
+footer{background:#10202b;color:#a9b6c2;margin-top:56px;font-size:14px}footer .wrap{padding-top:32px;padding-bottom:32px}
+footer a{color:#d3dde6;text-decoration:none;margin-right:14px}footer b{color:#fff;font-size:17px}
+@media(max-width:560px){.hero h1{font-size:32px}.hero .wrap{padding-top:48px;padding-bottom:44px}nav.top{gap:14px;font-size:14px}}
 `;
 
-function layout(opts: { title: string; description: string; canonical: string; body: string; jsonLd?: object; noindex?: boolean; ogType?: string }): string {
+function layout(opts: { title: string; description: string; canonical: string; body: string; jsonLd?: object; noindex?: boolean; ogType?: string; wide?: boolean }): string {
   const t = escapeHtml(opts.title);
   const d = escapeHtml(opts.description);
   const ld = opts.jsonLd ? `<script type="application/ld+json">${JSON.stringify(opts.jsonLd).replace(/</g, "\\u003c")}</script>` : "";
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${t}</title><meta name="description" content="${d}">
+<meta name="google-site-verification" content="q488bxxFjQaUip4Kl15ggezdNHRj0fXomMjHrNK6XMI"><meta name="naver-site-verification" content="60c99f5a4ecb2d8158e42de755c89b6f720ea74a">
 <link rel="canonical" href="${opts.canonical}">${opts.noindex ? '<meta name="robots" content="noindex">' : ""}
 <meta property="og:type" content="${opts.ogType || "website"}"><meta property="og:locale" content="ko_KR"><meta property="og:title" content="${t}"><meta property="og:description" content="${d}"><meta property="og:url" content="${opts.canonical}">
 <style>${CSS}</style>${ld}</head><body>
-<header><a href="${BASE}">The Navy 블로그</a><span style="color:#6b7686;font-size:14px">공식 자료로 확인한 생활 정보</span></header>
-<main>${opts.body}</main>
-<footer>© The Navy · 글마다 확인한 날짜와 출처를 적습니다. 내용이 바뀌면 글을 고치거나 내립니다.<br><a href="/privacy">개인정보처리방침</a></footer>
+<div class="hd"><div><a class="logo" href="/"><i></i>GMR</a><nav class="top"><a href="${BASE}">블로그</a><a href="/#services">서비스</a><a href="/about">소개</a><a href="/contact">문의</a></nav></div></div>
+${opts.wide ? opts.body : `<main>${opts.body}</main>`}
+<footer><div class="wrap"><b>GMR</b> · Global Market Radar<br>글마다 확인한 날짜와 출처를 적습니다. 내용이 바뀌면 글을 고치거나 내립니다.<br><br><a href="/about">소개</a><a href="/contact">문의</a><a href="/privacy">개인정보처리방침</a><a href="/terms">이용약관</a></div></footer>
 </body></html>`;
 }
 
@@ -111,23 +137,45 @@ function send(res: Response, status: number, html: string) {
 export function registerBlog(app: Express) {
   const skipOnCardlogueHost = (req: Request) => req.hostname === CARDLOGUE_ONLY_HOST;
 
+  const recent = () => loadPosts().filter((p) => !p.draft).slice(0, 6);
+  const postItems = (ps: Post[]) =>
+    ps.map((p) => `<a class="post" href="${BASE}/${p.slug}"><span class="pill">${PILLARS[p.pillar] || "생활 정보"}</span><b>${escapeHtml(p.title)}</b><span class="d">${escapeHtml(p.description)}</span><span class="date">${p.date}</span></a>`).join("");
+
+  app.get("/", (req, res, next) => {
+    if (skipOnCardlogueHost(req)) return next();
+    const ps = recent();
+    const body = `<section class="hero"><div class="wrap"><span class="tag">공식 자료로 확인합니다</span><h1>제도와 숫자,<br>원문까지 확인해서 쉽게 풀어 드립니다</h1><p>달라지는 제도·지원금, 숫자로 보는 생활, AI 사용법을 법령과 공식 통계로 확인해 정리합니다.</p><a class="btn" href="${BASE}">최신 글 보기</a></div></section>
+<div class="wrap"><section class="sec"><h2>최근 글</h2>${ps.length ? `<div class="grid">${postItems(ps)}</div><a class="more" href="${BASE}">글 전체 보기 →</a>` : "<p>준비 중입니다.</p>"}</section>
+<section class="sec" id="services"><h2>서비스</h2><div class="svc"><img src="/cardlogue-icon.png" alt="Cardlogue"><div><b>Cardlogue</b><p>명함을 찍으면 AI가 정리해 주는 명함 스캐너, 팀 명함첩.</p><a class="more" style="margin:0" href="/cardlogue">Cardlogue 알아보기 →</a></div></div></section>
+<section class="sec"><h2>GMR은 어떤 곳인가요?</h2><p>포항에서 소프트웨어와 모바일 앱을 만드는 1인 스튜디오 The Navy가 운영합니다. 블로그에는 직접 확인한 공식 자료만 정리합니다. <a href="/about">자세히 보기</a></p></section></div>`;
+    send(res, 200, layout({ title: "GMR — 공식 자료로 확인한 제도·숫자·AI 사용법", description: "제도·지원금, 숫자로 보는 생활, AI 사용법을 공식 자료로 확인해 정리하는 블로그와 The Navy의 앱 서비스.", canonical: `${SITE}/`, body, wide: true, jsonLd: { "@context": "https://schema.org", "@type": "Organization", name: "GMR", alternateName: "Global Market Radar", url: SITE, logo: `${SITE}/navy-icon.png`, email: EMAIL } }));
+  });
+
+  app.get("/about", (req, res, next) => {
+    if (skipOnCardlogueHost(req)) return next();
+    const body = `<h1>소개</h1><p>GMR(Global Market Radar)은 포항에서 소프트웨어와 모바일 앱을 만드는 1인 스튜디오 The Navy(더네이비)가 운영하는 정보 블로그입니다. 대표가 포항에서 나고 자랐고, 직접 기획·개발·운영합니다.</p>
+<h2>블로그는 어떻게 쓰나요?</h2><p>법령은 국가법령정보센터 원문, 통계는 공공기관 자료로 확인한 내용만 씁니다. 글마다 확인한 자료와 날짜를 적고, 확인하지 못한 내용은 싣지 않습니다. 개인 사정에 대한 조언이 아니라 공식 안내를 쉽게 풀어 쓴 정리이므로, 실제 판단은 해당 기관이나 전문가에게 확인하세요. 잘못된 내용을 발견하면 <a href="/contact">문의</a>로 알려 주세요. 확인 후 고치거나 내립니다.</p>
+<h2>서비스</h2><p><a href="/cardlogue">Cardlogue</a> — 명함을 찍으면 AI가 정리해 주는 명함 스캐너와 팀 명함첩.</p>`;
+    send(res, 200, layout({ title: "소개 | GMR", description: "GMR 블로그의 운영 원칙과 운영자(포항의 1인 스튜디오 The Navy), 서비스를 소개합니다.", canonical: `${SITE}/about`, body }));
+  });
+
+  app.get("/contact", (req, res, next) => {
+    if (skipOnCardlogueHost(req)) return next();
+    const body = `<h1>문의</h1><p>질문, 글 정정 요청, 협업 제안 모두 아래 이메일로 보내 주세요.</p><p><a href="mailto:${EMAIL}">${EMAIL}</a></p>`;
+    send(res, 200, layout({ title: "문의 | GMR", description: "GMR 문의 방법: 질문, 글 정정 요청, 협업 제안.", canonical: `${SITE}/contact`, body }));
+  });
+
   app.get([BASE, `${BASE}/`], (req, res, next) => {
     if (skipOnCardlogueHost(req)) return next();
     const posts = loadPosts();
-    const items = posts
-      .map(
-        (p) =>
-          `<li><a href="${BASE}/${p.slug}">${escapeHtml(p.title)}</a>${p.draft ? '<span class="draft">초안</span>' : ""}<p>${escapeHtml(p.description)}</p><div class="meta">${p.date}</div></li>`,
-      )
-      .join("");
-    const body = `<h1>블로그</h1><p class="meta">제도·지원금, 숫자로 보는 생활, AI 사용법을 공식 자료로 확인해 정리합니다.</p>${
-      posts.length ? `<ul class="list">${items}</ul>` : "<p>준비 중입니다.</p>"
+    const body = `<h1>블로그</h1><p class="meta" style="margin-bottom:24px">제도·지원금, 숫자로 보는 생활, AI 사용법을 공식 자료로 확인해 정리합니다.</p>${
+      posts.length ? `<div class="grid" style="grid-template-columns:1fr">${postItems(posts)}</div>` : "<p>준비 중입니다.</p>"
     }`;
     send(
       res,
       200,
       layout({
-        title: "블로그 | The Navy",
+        title: "블로그 | GMR",
         description: "제도·지원금, 숫자로 보는 생활, AI 사용법을 공식 자료로 확인해 정리합니다.",
         canonical: `${SITE}${BASE}`,
         body,
@@ -154,7 +202,7 @@ export function registerBlog(app: Express) {
       res,
       200,
       layout({
-        title: `${post.title} | The Navy`,
+        title: `${post.title} | GMR`,
         description: post.description,
         canonical: url,
         body,
@@ -169,8 +217,8 @@ export function registerBlog(app: Express) {
           datePublished: post.date,
           dateModified: post.updated,
           mainEntityOfPage: url,
-          author: { "@type": "Organization", name: "The Navy" },
-          publisher: { "@type": "Organization", name: "The Navy", url: SITE },
+          author: { "@type": "Organization", name: "GMR" },
+          publisher: { "@type": "Organization", name: "GMR", url: SITE },
         },
       }),
     );
@@ -181,6 +229,9 @@ export function registerBlog(app: Express) {
     if (skipOnCardlogueHost(req)) return next();
     const posts = loadPosts().filter((p) => !p.draft);
     const urls = [
+      `  <url><loc>${SITE}/</loc></url>`,
+      `  <url><loc>${SITE}/about</loc></url>`,
+      `  <url><loc>${SITE}/contact</loc></url>`,
       posts.length ? `  <url><loc>${SITE}${BASE}</loc></url>` : "",
       ...posts.map((p) => `  <url><loc>${SITE}${BASE}/${p.slug}</loc><lastmod>${p.updated}</lastmod></url>`),
     ]
