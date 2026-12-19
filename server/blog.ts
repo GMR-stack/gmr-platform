@@ -2,6 +2,7 @@ import type { Express, Request, Response } from "express";
 import fs from "fs";
 import path from "path";
 import { marked } from "marked";
+import { registerCalc } from "./calc";
 
 // Korean blog served as plain server-rendered HTML under /ko/blog.
 // Self-contained on purpose: no React bundle, no shared page files, no DB.
@@ -126,7 +127,7 @@ function layout(opts: { title: string; description: string; canonical: string; b
 <link rel="canonical" href="${opts.canonical}"><link rel="alternate" type="application/rss+xml" title="GMR 블로그" href="${BASE}/rss.xml">${opts.noindex ? '<meta name="robots" content="noindex">' : ""}
 <meta property="og:type" content="${opts.ogType || "website"}"><meta property="og:locale" content="ko_KR"><meta property="og:title" content="${t}"><meta property="og:description" content="${d}"><meta property="og:url" content="${opts.canonical}">
 <style>${CSS}</style>${ld}</head><body>
-<div class="hd"><div><a class="logo" href="/"><img src="/gmr-logo.jpg" alt="GMR" width="34" height="34">GMR</a><nav class="top"><a href="${BASE}">블로그</a><a href="/#services">서비스</a><a href="/about">소개</a><a href="/contact">문의</a></nav></div></div>
+<div class="hd"><div><a class="logo" href="/"><img src="/gmr-logo.jpg" alt="GMR" width="34" height="34">GMR</a><nav class="top"><a href="${BASE}">블로그</a><a href="/calc">계산기</a><a href="/#services">서비스</a><a href="/about">소개</a><a href="/contact">문의</a></nav></div></div>
 ${opts.wide ? opts.body : `<main>${opts.body}</main>`}
 <footer><div class="wrap"><b>GMR</b> · Global Market Radar<br>글마다 확인한 날짜와 출처를 적습니다. 내용이 바뀌면 글을 고치거나 내립니다.<br><br><a href="/about">소개</a><a href="/contact">문의</a><a href="/privacy">개인정보처리방침</a><a href="/terms">이용약관</a></div></footer>
 </body></html>`;
@@ -156,6 +157,8 @@ function chips(active: string): string {
 export function registerBlog(app: Express) {
   const skipOnCardlogueHost = (req: Request) => req.hostname === CARDLOGUE_ONLY_HOST;
 
+  registerCalc(app, { layout, send, skip: skipOnCardlogueHost, site: SITE });
+
   const recent = () => loadPosts().filter((p) => !p.draft).slice(0, 6);
   const postItems = (ps: Post[]) =>
     ps.map((p) => `<a class="post" href="${BASE}/${p.slug}"><span class="pill">${PILLARS[p.pillar] || "생활 정보"}</span><b>${escapeHtml(p.title)}</b><span class="d">${escapeHtml(p.description)}</span><span class="date">${p.date}</span></a>`).join("");
@@ -165,6 +168,7 @@ export function registerBlog(app: Express) {
     const ps = recent();
     const body = `<section class="hero"><div class="wrap"><span class="tag">공식 자료로 확인합니다</span><h1>제도와 숫자,<br>원문까지 확인해서 쉽게 풀어 드립니다</h1><p>달라지는 제도·지원금, 숫자로 보는 생활, AI 사용법을 법령과 공식 통계로 확인해 정리합니다.</p><a class="btn" href="${BASE}">최신 글 보기</a></div></section>
 <div class="wrap"><section class="sec"><h2>최근 글</h2>${ps.length ? `<div class="grid">${postItems(ps)}</div><a class="more" href="${BASE}">글 전체 보기 →</a>` : "<p>준비 중입니다.</p>"}</section>
+<section class="sec"><h2>계산기</h2><a class="post" href="/calc/inheritance-tax"><span class="pill">돈·제도</span><b>상속세 계산기</b><span class="d">일괄공제·배우자공제를 반영해 예상 상속세를 계산합니다.</span></a><a class="more" href="/calc">계산기 전체 보기 →</a></section>
 <section class="sec" id="services"><h2>서비스</h2><div class="svc"><img src="/cardlogue-icon.png" alt="Cardlogue"><div><b>Cardlogue</b><p>명함을 찍으면 AI가 정리해 주는 명함 스캐너, 팀 명함첩.</p><a class="more" style="margin:0" href="/cardlogue">Cardlogue 알아보기 →</a></div></div></section>
 <section class="sec"><h2>GMR은 어떤 곳인가요?</h2><p>GMR은 앱과 웹 서비스를 운영하며, 생활에 필요한 제도와 숫자를 정리하는 정보 블로그도 함께 운영합니다. 블로그에는 직접 확인한 공식 자료만 정리합니다. <a href="/about">자세히 보기</a></p></section></div>`;
     send(res, 200, layout({ title: "GMR — 공식 자료로 확인한 제도·숫자·AI 사용법", description: "제도·지원금, 숫자로 보는 생활, AI 사용법을 공식 자료로 확인해 정리하는 블로그와 The Navy의 앱 서비스.", canonical: `${SITE}/`, body, wide: true, jsonLd: { "@context": "https://schema.org", "@type": "Organization", name: "GMR", alternateName: "Global Market Radar", url: SITE, logo: `${SITE}/navy-icon.png`, email: EMAIL } }));
@@ -278,6 +282,8 @@ export function registerBlog(app: Express) {
       `  <url><loc>${SITE}/</loc></url>`,
       `  <url><loc>${SITE}/about</loc></url>`,
       `  <url><loc>${SITE}/contact</loc></url>`,
+      `  <url><loc>${SITE}/calc</loc></url>`,
+      `  <url><loc>${SITE}/calc/inheritance-tax</loc></url>`,
       posts.length ? `  <url><loc>${SITE}${BASE}</loc></url>` : "",
       ...Object.keys(PILLARS).filter((k) => posts.some((p) => p.pillar === k)).map((k) => `  <url><loc>${SITE}${BASE}/topic/${k}</loc></url>`),
       ...posts.map((p) => `  <url><loc>${SITE}${BASE}/${p.slug}</loc><lastmod>${p.updated}</lastmod></url>`),
