@@ -147,16 +147,16 @@ export function registerBlog(app: Express) {
     const body = `<section class="hero"><div class="wrap"><span class="tag">공식 자료로 확인합니다</span><h1>제도와 숫자,<br>원문까지 확인해서 쉽게 풀어 드립니다</h1><p>달라지는 제도·지원금, 숫자로 보는 생활, AI 사용법을 법령과 공식 통계로 확인해 정리합니다.</p><a class="btn" href="${BASE}">최신 글 보기</a></div></section>
 <div class="wrap"><section class="sec"><h2>최근 글</h2>${ps.length ? `<div class="grid">${postItems(ps)}</div><a class="more" href="${BASE}">글 전체 보기 →</a>` : "<p>준비 중입니다.</p>"}</section>
 <section class="sec" id="services"><h2>서비스</h2><div class="svc"><img src="/cardlogue-icon.png" alt="Cardlogue"><div><b>Cardlogue</b><p>명함을 찍으면 AI가 정리해 주는 명함 스캐너, 팀 명함첩.</p><a class="more" style="margin:0" href="/cardlogue">Cardlogue 알아보기 →</a></div></div></section>
-<section class="sec"><h2>GMR은 어떤 곳인가요?</h2><p>포항에서 소프트웨어와 모바일 앱을 만드는 1인 스튜디오 The Navy가 운영합니다. 블로그에는 직접 확인한 공식 자료만 정리합니다. <a href="/about">자세히 보기</a></p></section></div>`;
+<section class="sec"><h2>GMR은 어떤 곳인가요?</h2><p>GMR은 앱과 웹 서비스를 운영하며, 생활에 필요한 제도와 숫자를 정리하는 정보 블로그도 함께 운영합니다. 블로그에는 직접 확인한 공식 자료만 정리합니다. <a href="/about">자세히 보기</a></p></section></div>`;
     send(res, 200, layout({ title: "GMR — 공식 자료로 확인한 제도·숫자·AI 사용법", description: "제도·지원금, 숫자로 보는 생활, AI 사용법을 공식 자료로 확인해 정리하는 블로그와 The Navy의 앱 서비스.", canonical: `${SITE}/`, body, wide: true, jsonLd: { "@context": "https://schema.org", "@type": "Organization", name: "GMR", alternateName: "Global Market Radar", url: SITE, logo: `${SITE}/navy-icon.png`, email: EMAIL } }));
   });
 
   app.get("/about", (req, res, next) => {
     if (skipOnCardlogueHost(req)) return next();
-    const body = `<h1>소개</h1><p>GMR(Global Market Radar)은 포항에서 소프트웨어와 모바일 앱을 만드는 1인 스튜디오 The Navy(더네이비)가 운영하는 정보 블로그입니다. 대표가 포항에서 나고 자랐고, 직접 기획·개발·운영합니다.</p>
+    const body = `<h1>소개</h1><p>GMR(Global Market Radar)은 앱과 웹 서비스를 운영하고, 생활에 필요한 제도와 숫자를 쉽게 정리하는 정보 블로그를 함께 운영합니다.</p>
 <h2>블로그는 어떻게 쓰나요?</h2><p>법령은 국가법령정보센터 원문, 통계는 공공기관 자료로 확인한 내용만 씁니다. 글마다 확인한 자료와 날짜를 적고, 확인하지 못한 내용은 싣지 않습니다. 개인 사정에 대한 조언이 아니라 공식 안내를 쉽게 풀어 쓴 정리이므로, 실제 판단은 해당 기관이나 전문가에게 확인하세요. 잘못된 내용을 발견하면 <a href="/contact">문의</a>로 알려 주세요. 확인 후 고치거나 내립니다.</p>
 <h2>서비스</h2><p><a href="/cardlogue">Cardlogue</a> — 명함을 찍으면 AI가 정리해 주는 명함 스캐너와 팀 명함첩.</p>`;
-    send(res, 200, layout({ title: "소개 | GMR", description: "GMR 블로그의 운영 원칙과 운영자(포항의 1인 스튜디오 The Navy), 서비스를 소개합니다.", canonical: `${SITE}/about`, body }));
+    send(res, 200, layout({ title: "소개 | GMR", description: "GMR이 운영하는 서비스와 블로그의 운영 원칙을 소개합니다.", canonical: `${SITE}/about`, body }));
   });
 
   app.get("/contact", (req, res, next) => {
