@@ -115,6 +115,7 @@ export function registerBenefits(app: Express, h: BenefitsHelpers) {
 .bf form.f input,.bf form.f select{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff}
 .bf form.f .sr{grid-column:1/-1;display:flex;gap:10px}.bf form.f .sr input{flex:1;padding:16px 18px;font-size:18px;border:2px solid var(--ac);border-radius:12px}.bf form.f .sr button{padding:0 30px;font-size:17px;border-radius:12px}
 .bf form.f button{padding:10px 16px;border:0;border-radius:8px;background:var(--ac);color:#fff;font-weight:700;cursor:pointer}
+.bf .il{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:0 14px}.bf .il .item{margin-bottom:12px}
 .bf .item{display:block;border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:12px;text-decoration:none;color:inherit;background:#fff;transition:.15s}
 .bf .item:hover{border-color:var(--ac);box-shadow:0 6px 20px rgba(20,86,184,.12)}
 .bf .item b{display:block;font-size:17px;margin:6px 0}.bf .item p{margin:0 0 8px;color:var(--sub);font-size:14.5px}
@@ -206,7 +207,7 @@ export function registerBenefits(app: Express, h: BenefitsHelpers) {
 <div class="tabs"><a class="${tab === "people" ? "on" : ""}" href="/benefits">개인·가구</a><a class="${tab === "biz" ? "on" : ""}" href="/benefits?tab=biz">사업자·창업</a></div>
 <form class="f" method="get" action="/benefits" id="bff">${tab === "biz" ? '<input type="hidden" name="tab" value="biz">' : ""}<select name="who" aria-label="대상">${whoOpts.join("")}</select><select name="field" aria-label="분야">${fieldOpts.join("")}</select><select name="region" aria-label="지역">${regionOpts.join("")}</select><label class="sm" style="display:flex;align-items:center;gap:6px"><input type="checkbox" name="closed" value="1"${showClosed ? " checked" : ""} style="width:auto">마감 포함</label><div class="sr"><input name="q" value="${esc(q)}" placeholder="검색어를 입력하세요 (예: 출산, 청년, 월세)" maxlength="40" aria-label="검색어"><button type="submit">검색</button></div></form>
 <p class="sm">${sorted.length.toLocaleString("ko-KR")}건 ${tab === "biz" ? "· 마감이 가까운 순" : "· 조회수 순"}${regionQ ? ` · ${esc(regionQ)} 지역과 전국 대상 혜택` : ""}</p>
-${slice.length ? slice.map((x) => card(x, today)).join("") : "<p>조건에 맞는 항목이 없습니다. 조건을 줄여 보세요.</p>"}${pager(base, p, pages)}
+${slice.length ? `<div class="il">${slice.map((x) => card(x, today)).join("")}</div>` : "<p>조건에 맞는 항목이 없습니다. 조건을 줄여 보세요.</p>"}${pager(base, p, pages)}
 <script>(function(){var f=document.getElementById("bff");if(!f)return;f.addEventListener("change",function(e){var t=e.target;if(t&&t.name!=="q")f.submit();});})();</script><div class="note">이 목록은 정부·지자체가 공개한 정보를 그대로 모은 것이며, 개별 자격 판정이 아닙니다. 소득·재산·거주지 같은 요건과 최신 내용은 각 항목의 공식 안내 링크에서 확인하세요.</div></div>`;
     h.send(res, 200, h.layout({ title: `${title} | GMR`, description: "대상·분야·지역별로 찾아볼 수 있는 정부 혜택·지원사업 검색.", canonical: `${h.site}/benefits${tab === "biz" ? "?tab=biz" : ""}`, body: `<div class="wrap">${body}</div>`, wide: true, noindex: filtered || p > 1 }));
   });
@@ -241,8 +242,8 @@ document.getElementById("dc").addEventListener("click",function(ev){var b=ev.tar
 L.forEach(function(x){var a=document.createElement("a");a.className="item";a.href="/benefits/i/"+x.id;var bb=document.createElement("b");bb.textContent=x.n;a.appendChild(bb);o+=a.outerHTML;});document.getElementById("dcl").innerHTML=o;});
 })();</script>`;
     const body = `${css}<div class="bf"><h1>마감 임박 지원사업</h1><p class="meta">${fetched ? esc(fetched) + " 기준 · " : ""}신청 마감일이 정해진 지원사업만 마감이 가까운 순으로 보여 드립니다. 마감일은 공식 공고에서 한 번 더 확인하세요.</p>
-${calHtml}<h2>7일 안에 마감 (${soon.length}건)</h2>${soon.length ? soon.map((x) => card(x, today)).join("") : "<p>7일 안에 마감되는 공고가 없습니다.</p>"}
-<h2>그다음 마감 (${later.length}건)</h2>${later.map((x) => card(x, today)).join("")}
+${calHtml}<h2>7일 안에 마감 (${soon.length}건)</h2>${soon.length ? `<div class="il">${soon.map((x) => card(x, today)).join("")}</div>` : "<p>7일 안에 마감되는 공고가 없습니다.</p>"}
+<h2>그다음 마감 (${later.length}건)</h2><div class="il">${later.map((x) => card(x, today)).join("")}</div>
 <p><a href="/benefits?tab=biz">전체 사업자·창업 지원사업 보기 →</a></p></div>`;
     h.send(res, 200, h.layout({ title: "마감 임박 지원사업 | GMR", description: "신청 마감이 가까운 정부 지원사업 공고를 마감일 순으로 모았습니다.", canonical: `${h.site}/benefits/deadline`, body: `<div class="wrap">${body}</div>`, wide: true }));
   });

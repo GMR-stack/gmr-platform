@@ -488,7 +488,7 @@ export function registerCalc(app: Express, h0: CalcHelpers) {
   registerTaxCalendar(app, h, relatedBox, FORM_CSS);
   app.get("/calc", (req, res, next) => {
     if (h.skip(req)) return next();
-    const grp = (g: string) => `<h2 style="margin:28px 0 12px;font-size:20px">${g}</h2><div class="grid" style="grid-template-columns:1fr">${CALC_LIST.filter((c) => c.group === g).map((c) => calcCard(c, ` ${WAGE_YEAR}년 12월 기준.`)).join("\n")}</div>`;
+    const grp = (g: string) => `<h2 style="margin:28px 0 12px;font-size:20px">${g}</h2><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr))">${CALC_LIST.filter((c) => c.group === g).map((c) => calcCard(c, ` ${WAGE_YEAR}년 12월 기준.`)).join("\n")}</div>`;
     const body = `<h1>계산기</h1><p class="meta" style="margin-bottom:6px">법령 조문으로 확인한 공식으로 계산합니다. 입력한 값은 이 화면에서만 계산되고 저장·전송되지 않습니다.</p>${grp("일·노동")}${grp("돈·제도")}<p style="margin-top:30px">받을 수 있는 지원금이 궁금하면 <a href="/benefits">정부 혜택 찾기</a>도 이용해 보세요.</p>`;
     h.send(res, 200, h.layout({ title: "계산기 | GMR", description: "법령 조문으로 확인한 공식으로 계산하는 상속세 등 생활 계산기 모음.", canonical: `${h.site}/calc`, body }));
   });

@@ -104,7 +104,7 @@ export function buildIcs(year: number, groups: number[]): string {
 }
 
 const CSS = `<style>
-.tcw{max-width:1280px;margin:0 auto;padding:28px 20px 72px}
+.tcw{max-width:1200px;margin:0 auto;padding:28px 20px 72px}
 .tcw .back{display:inline-block;margin:0 0 10px;font-size:15px;font-weight:600;color:var(--sub);text-decoration:none}
 .tcw h1{margin:4px 0 6px}
 .tc-bar{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;margin:16px 0 14px}

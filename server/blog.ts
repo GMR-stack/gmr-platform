@@ -81,12 +81,13 @@ const CSS = `
 body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;color:var(--ink);background:#fff;line-height:1.8;font-size:17px;word-break:keep-all}
 a{color:var(--ac)}
 .hd{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-.hd div{max-width:1080px;margin:0 auto;padding:0 20px;height:60px;display:flex;justify-content:space-between;align-items:center}
+.hd div{max-width:1200px;margin:0 auto;padding:0 20px;height:60px;display:flex;justify-content:space-between;align-items:center}
 .logo{display:flex;align-items:center;gap:9px;color:var(--ink);text-decoration:none;font-weight:800;font-size:20px;letter-spacing:.5px}
 .logo img{width:34px;height:34px;border-radius:50%;object-fit:cover}
 nav.top{display:flex;gap:22px;font-size:15px}nav.top a{color:var(--sub);text-decoration:none;font-weight:600}nav.top a:hover{color:var(--ac)}
-main{max-width:720px;margin:0 auto;padding:36px 20px 72px}
-.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+main{max-width:1200px;margin:0 auto;padding:36px 20px 72px}
+.wrap{max-width:1200px;margin:0 auto;padding:0 20px}
+@media(min-width:1000px){main p,main ul,main ol,main blockquote{max-width:860px}main:has(.calc.box){display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);column-gap:40px;align-items:start}main:has(.calc.box)>*{grid-column:1/-1}main:has(.calc.box)>.calc.box{grid-column:1}main:has(.calc.box)>#out:not(.full){grid-column:2;position:sticky;top:78px;margin-top:18px}}
 h1{font-size:30px;line-height:1.4;margin:6px 0 14px;letter-spacing:-.3px}h2{font-size:22px;margin:42px 0 10px;line-height:1.4}h3{font-size:18px;margin:28px 0 6px}
 .meta{color:var(--sub);font-size:14px}
 table{border-collapse:collapse;width:100%;margin:18px 0;font-size:15px}th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}th{background:var(--bg)}
@@ -202,7 +203,7 @@ export function registerBlog(app: Express) {
     if (skipOnCardlogueHost(req)) return next();
     const posts = loadPosts();
     const body = `<h1>블로그</h1><p class="meta" style="margin-bottom:24px">제도·지원금, 숫자로 보는 생활, AI 사용법을 공식 자료로 확인해 정리합니다.</p>${chips("")}${
-      posts.length ? `<div class="grid" style="grid-template-columns:1fr">${postItems(posts)}</div>` : "<p>준비 중입니다.</p>"
+      posts.length ? `<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr))">${postItems(posts)}</div>` : "<p>준비 중입니다.</p>"
     }`;
     send(
       res,
@@ -224,7 +225,7 @@ export function registerBlog(app: Express) {
     if (!label) return next();
     const posts = loadPosts().filter((p) => p.pillar === key);
     const body = `<h1>${label}</h1><p class="meta" style="margin-bottom:18px">${label} 주제의 글 모음입니다.</p>${chips(key)}${
-      posts.length ? `<div class="grid" style="grid-template-columns:1fr">${postItems(posts)}</div>` : "<p>준비 중입니다.</p>"
+      posts.length ? `<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr))">${postItems(posts)}</div>` : "<p>준비 중입니다.</p>"
     }`;
     send(res, 200, layout({ title: `${label} | GMR 블로그`, description: `${label} 주제의 글 모음`, canonical: `${SITE}${BASE}/topic/${key}`, body, noindex: posts.length === 0 }));
   });
