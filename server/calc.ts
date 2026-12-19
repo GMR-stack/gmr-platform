@@ -123,6 +123,72 @@ function calcLeave(i){
 }
 `;
 
+// 고용보험법 제40조·제45조·제46조·제48~50조·별표 1, 같은 법 시행령 제68조. 최저임금은 최저임금위원회 공개 자료(2026년 시간급 10,320원).
+export const UI_JS = `
+var UI_MIN_WAGE=10320,UI_CAP_BASE=113500;
+function uiDays(age50,years){
+  var col=years<1?0:years<3?1:years<5?2:years<10?3:4;
+  return (age50?[120,180,210,240,270]:[120,150,180,210,240])[col];
+}
+function uiPeriodDays(endStr){
+  var p=String(endStr).split("-");if(p.length<3)return 0;
+  var y=+p[0],m=+p[1],d=+p[2];
+  var e=Date.UTC(y,m-1,d);
+  var nx=new Date(e+86400000);
+  var ty=nx.getUTCFullYear(),tm=nx.getUTCMonth()-3,td=nx.getUTCDate();
+  var sd=new Date(Date.UTC(ty,tm,1));
+  var last=new Date(Date.UTC(sd.getUTCFullYear(),sd.getUTCMonth()+1,0)).getUTCDate();
+  var st=Date.UTC(sd.getUTCFullYear(),sd.getUTCMonth(),Math.min(td,last));
+  return Math.round((e-st)/86400000)+1;
+}
+function calcUI(i){
+  if(!i.wages3||i.wages3<=0)return{error:"이직 전 3개월 임금 총액을 입력해 주세요."};
+  if(!i.days3||i.days3<=0)return{error:"이직일을 입력해 주세요."};
+  var hours=i.hours>0?i.hours:8;
+  var avg=(i.wages3+(i.bonus||0)*3/12+(i.leave||0)*3/12)/i.days3;
+  var base=avg;
+  if(i.ordinary>0&&base<i.ordinary)base=i.ordinary;
+  var minBase=hours*UI_MIN_WAGE;
+  var minDaily=minBase*0.8;
+  var daily,mode;
+  if(base<minBase){daily=minDaily;mode="min";}
+  else{
+    var capped=Math.min(base,UI_CAP_BASE);
+    daily=capped*0.6;mode=base>UI_CAP_BASE?"cap":"normal";
+    if(daily<minDaily){daily=minDaily;mode="min";}
+  }
+  daily=Math.floor(daily);
+  var days=uiDays(!!i.age50,i.years||0);
+  return{avg:avg,base:base,minBase:minBase,minDaily:minDaily,daily:daily,mode:mode,days:days,total:daily*days,hours:hours,short:(i.unitDays!=null&&i.unitDays<180)};
+}
+`;
+
+const UI_PAGE_JS = `
+(function(){
+${UI_JS}
+function n(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)||v<0?0:v;}
+function won(v){return Math.round(v).toLocaleString("ko-KR")+"원";}
+function man(v){return Math.floor(v/10000).toLocaleString("ko-KR")+"만 원";}
+function run(){
+  var endv=document.getElementById("end").value;
+  var days3=endv?uiPeriodDays(endv):0;
+  document.getElementById("d3").textContent=days3?("이직 전 3개월은 "+days3+"일입니다."):"";
+  var r=calcUI({wages3:n("w3")*1e4,bonus:n("bonus")*1e4,leave:n("lv")*1e4,days3:days3,hours:n("hrs"),ordinary:n("ord"),age50:document.getElementById("age").value==="1",years:n("yrs"),unitDays:n("unit")});
+  var out=document.getElementById("out");
+  if(r.error){out.innerHTML='<p class="sum">'+r.error+'</p>';return;}
+  var why=document.getElementById("why").value;
+  var h="";
+  if(why==="0")h+='<div class="sum"><b>자기 사정으로 퇴사한 경우에는 원칙적으로 구직급여를 받을 수 없습니다.</b><br>다만 임금 체불, 통근이 어려운 사정 같은 정당한 사유가 있으면 인정될 수 있습니다. 아래 금액은 수급이 인정될 때의 금액입니다.</div>';
+  if(r.short)h+='<div class="sum"><b>이직일 전 18개월 동안 피보험 단위기간이 180일 미만이면 구직급여를 받을 수 없습니다.</b><br>아래 금액은 요건을 채웠다고 가정한 계산입니다.</div>';
+  h+='<div class="sum"><b>1일 구직급여 '+won(r.daily)+' · 최대 '+r.days+'일 → 합계 약 '+man(r.total)+'</b><br>한 달(30일)로 환산하면 약 '+man(r.daily*30)+'입니다.'+(r.mode==="cap"?' 평균임금이 상한을 넘어 상한 기준(11만 3,500원)의 60%가 적용됐습니다.':r.mode==="min"?' 계산액이 하한보다 낮아 하한액(최저임금의 80%)이 적용됐습니다.':'')+'</div>';
+  h+='<table><tbody><tr><td>1일 평균임금</td><td>'+won(r.avg)+'</td></tr><tr><td>기초일액</td><td>'+won(r.base)+'</td></tr><tr><td>하한 기준(최저기초일액 · '+r.hours+'시간 × 10,320원)</td><td>'+won(r.minBase)+'</td></tr><tr><td>1일 구직급여(60%, 상한·하한 적용 후)</td><td>'+won(r.daily)+'</td></tr><tr><td>소정급여일수</td><td>'+r.days+'일</td></tr></tbody></table>';
+  out.innerHTML=h;
+}
+["end","w3","bonus","lv","hrs","ord","age","yrs","unit","why"].forEach(function(id){var e=document.getElementById(id);e.addEventListener("input",run);e.addEventListener("change",run);});
+run();
+})();
+`;
+
 // 상속세 및 증여세법 제26조(세율), 제47조, 제53조, 제53조의2, 제55~58조, 제69조 제2항.
 export const GIFT_JS = `
 var GL={spouse:6e8,parent:5e7,parentMinor:2e7,child:5e7,other:1e7,none:0};
@@ -249,10 +315,38 @@ export function registerCalc(app: Express, h: CalcHelpers) {
     if (h.skip(req)) return next();
     const body = `<h1>계산기</h1><p class="meta" style="margin-bottom:22px">법령 조문으로 확인한 공식으로 계산합니다. 입력한 값은 이 화면에서만 계산되고 저장·전송되지 않습니다.</p>
 <div class="grid" style="grid-template-columns:1fr"><a class="post" href="/calc/inheritance-tax"><span class="pill">돈·제도</span><b>상속세 계산기</b><span class="d">일괄공제·배우자공제를 반영해 예상 상속세를 계산합니다. 2026년 12월 기준.</span></a>
+<a class="post" href="/calc/unemployment-benefit"><span class="pill">일·노동</span><b>실업급여(구직급여) 계산기</b><span class="d">이직 전 임금과 나이·가입기간으로 1일 금액과 받을 수 있는 일수를 계산합니다. 2026년 12월 기준.</span></a>
 <a class="post" href="/calc/gift-tax"><span class="pill">돈·제도</span><b>증여세 계산기</b><span class="d">증여재산공제와 10년 합산을 반영해 예상 증여세를 계산합니다. 2026년 12월 기준.</span></a>
 <a class="post" href="/calc/leave-days"><span class="pill">일·노동</span><b>연차휴가 일수 계산기</b><span class="d">입사일과 기준일로 발생하는 연차 일수를 계산합니다. 2026년 12월 기준.</span></a>
 <a class="post" href="/calc/severance-pay"><span class="pill">일·노동</span><b>퇴직금 계산기</b><span class="d">재직기간과 최근 3개월 임금으로 예상 퇴직금을 계산합니다. 2026년 12월 기준.</span></a></div>`;
     h.send(res, 200, h.layout({ title: "계산기 | GMR", description: "법령 조문으로 확인한 공식으로 계산하는 상속세 등 생활 계산기 모음.", canonical: `${h.site}/calc`, body }));
+  });
+
+  app.get("/calc/unemployment-benefit", (req, res, next) => {
+    if (h.skip(req)) return next();
+    const body = `${FORM_CSS}<h1>실업급여(구직급여) 계산기</h1><p class="meta">이직 전 임금과 나이·가입기간으로 1일 금액과 받을 수 있는 일수를 계산합니다. 2026년 12월 19일 확인 · 「고용보험법」 2026년 11월 27일 시행 기준</p>
+<div class="calc box">
+<label for="why">퇴사 이유</label><select id="why"><option value="1">권고사직·해고·계약 만료·회사 사정 등 (비자발적)</option><option value="0">자기 사정으로 퇴사</option></select>
+<label for="end">이직일 (마지막 근무일)</label><input id="end" type="date"><p class="meta" id="d3"></p>
+<label for="w3">이직 전 3개월 동안 받은 임금 총액 (만 원)<small>세전 금액. 기본급·수당을 모두 더합니다. 연장·야간수당 포함</small></label><input id="w3" type="number" min="0" step="10" value="900">
+<label for="bonus">지난 1년 상여금 (만 원)<small>정기 상여금이 있다면. 없으면 0</small></label><input id="bonus" type="number" min="0" step="10" value="0">
+<label for="lv">지난 1년 연차수당 (만 원)<small>없으면 0</small></label><input id="lv" type="number" min="0" step="10" value="0">
+<label for="hrs">하루 소정근로시간<small>근로계약서상 하루 근로시간(휴게시간 제외). 보통 8</small></label><input id="hrs" type="number" min="1" max="8" step="0.5" value="8">
+<label for="ord">통상임금 일액 (원)<small>모르면 비워 두세요. 평균임금이 통상임금보다 낮으면 통상임금을 쓰는 규정(제45조 제2항)이 있습니다</small></label><input id="ord" type="number" min="0" step="100" value="0">
+<label for="age">이직일 현재 나이</label><select id="age"><option value="0">50세 미만</option><option value="1">50세 이상 (또는 장애인)</option></select>
+<label for="yrs">고용보험 가입(피보험) 기간 (년)<small>같은 회사 기준. 6개월이면 0.5, 3년 2개월이면 3.17</small></label><input id="yrs" type="number" min="0" step="0.1" value="2">
+<label for="unit">이직일 전 18개월 동안 피보험 단위기간 (일)<small>보험료를 낸 달의 유급일수 합. 1년 근무면 약 365. 180일 이상이어야 합니다. 모르면 비워 두세요</small></label><input id="unit" type="number" min="0" step="1" value="365">
+</div>
+<div id="out"></div>
+<h2>소정급여일수는 며칠인가요?</h2>
+<table><thead><tr><th>피보험기간</th><th>50세 미만</th><th>50세 이상·장애인</th></tr></thead><tbody><tr><td>1년 미만</td><td>120일</td><td>120일</td></tr><tr><td>1~3년 미만</td><td>150일</td><td>180일</td></tr><tr><td>3~5년 미만</td><td>180일</td><td>210일</td></tr><tr><td>5~10년 미만</td><td>210일</td><td>240일</td></tr><tr><td>10년 이상</td><td>240일</td><td>270일</td></tr></tbody></table>
+<h2>이 계산에 빠진 항목은 무엇인가요?</h2>
+<p>일용근로자·건설일용근로자, 자영업자 실업급여, 단시간 근로자의 소정근로시간 산정 방식, 대기기간(실업 신고 후 7일)과 실업인정 과정, 취업촉진수당, 구직급여를 받는 도중 취업·소득 신고로 줄거나 중단되는 경우, 수급 자격 제한(중대한 귀책사유 해고 등)의 개별 판단은 계산하지 않았습니다. 실제 수급 가능 여부와 금액은 고용24(고용센터)에서 정합니다. 상한 11만 3,500원은 시행령 개정으로 바뀔 수 있습니다.</p>
+<h2>어떤 조문으로 계산했나요?</h2>
+<p>「고용보험법」 제40조(수급 요건: 이직 전 18개월 동안 피보험 단위기간 180일 이상 등), 제45조(기초일액 = 평균임금, 통상임금보다 적으면 통상임금, 최저기초일액 = 소정근로시간 × 최저임금, 상한은 시행령), 같은 법 시행령 제68조(기초일액 상한 11만 3,500원), 제46조(구직급여일액 = 기초일액의 60%, 하한은 최저기초일액의 80%), 제48조(수급기간 12개월), 제49조(대기기간 7일), 제50조와 별표 1(소정급여일수), 제58조(이직 사유에 따른 제한)를 기준으로 했습니다. 2026년 최저임금은 시간당 10,320원(최저임금위원회 공개 자료)입니다. 1일 상한은 68,100원(11만 3,500원의 60%), 소정근로 8시간이면 하한은 66,048원입니다.</p>
+<div class="src">참고용 계산이며 법적 효력이 없습니다. 실제 수급 자격과 금액은 고용24 또는 가까운 고용센터에서 확인하세요.</div>
+<script>${UI_PAGE_JS}</script>`;
+    h.send(res, 200, h.layout({ title: "실업급여(구직급여) 계산기 | GMR", description: "이직 전 임금과 나이·가입기간으로 구직급여 1일 금액과 받을 수 있는 일수를 계산합니다. 고용보험법 기준, 2026년 12월 확인.", canonical: `${h.site}/calc/unemployment-benefit`, body }));
   });
 
   app.get("/calc/gift-tax", (req, res, next) => {
