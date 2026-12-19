@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import crypto from "node:crypto";
 import type { Express, Request, Response } from "express";
 
 // GMR "정부 혜택 찾기". Public data only (보조금24 + 기업마당), refreshed into benefits-data/*.json by an
@@ -33,10 +34,17 @@ function load(dir: string) {
     try { return JSON.parse(fs.readFileSync(path.join(dir, f), "utf-8")); } catch { return []; }
   };
   const gov = read("gov24.json"), biz = read("bizinfo.json");
-  let explain: Record<string, { easy: string }> = {};
+  let explain: Record<string, { easy: string; h?: string }> = {};
   try { explain = JSON.parse(fs.readFileSync(path.join(dir, "explain.json"), "utf-8")); } catch { /* none yet */ }
   let fetched = "";
   try { fetched = JSON.parse(fs.readFileSync(path.join(dir, "meta.json"), "utf-8")).fetched || ""; } catch { /* no meta */ }
+  // 설명을 쓴 뒤 원문이 바뀐 항목은 설명을 숨긴다(낡은 설명 방지).
+  const hash = (x: Item) => crypto.createHash("md5").update([x.summary, x.target, x.criteria || "", x.content, x.how, x.deadline].join("\x01"), "utf8").digest("hex").slice(0, 12);
+  const byId = new Map(gov.map((x) => [x.id, x]));
+  for (const id of Object.keys(explain)) {
+    const x = byId.get(id);
+    if (!x || explain[id].h !== hash(x)) delete explain[id];
+  }
   return { gov, biz, fetched, explain };
 }
 
