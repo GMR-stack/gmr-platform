@@ -1,5 +1,6 @@
 import type { Express, Request, Response } from "express";
 import { registerHolidayCalc } from "./holiday-calc";
+import { registerTaxCalendar } from "./tax-calendar";
 
 // Calculators for the GMR blog. Server-rendered shell + small inline script;
 // all arithmetic runs in the visitor's browser, nothing is sent or stored.
@@ -27,6 +28,8 @@ export const CALC_LIST: CalcInfo[] = [
     related: [{ label: "실업급여 계산기", href: "/calc/unemployment-benefit" }, { label: "구직급여 신청 안내(혜택 찾기)", href: "/benefits/i/gSD0000015536" }, { label: "연차휴가 일수 계산기", href: "/calc/leave-days" }] },
   { slug: "holiday-leave", title: "연휴·연차 붙여 쓰기 계산기", group: "일·노동", desc: "연차를 며칠 쓰면 공휴일과 주말이 이어져 얼마나 길게 쉴 수 있는지 계산합니다.", featured: true,
     related: [{ label: "연차휴가 일수 계산기", href: "/calc/leave-days" }, { label: "대체공휴일은 어떤 경우에 생기나요?", href: "/ko/blog/substitute-holiday" }, { label: "주휴수당 계산기", href: "/calc/weekly-holiday-pay" }] },
+  { slug: "tax-calendar", title: "신고·납부 달력", group: "돈·제도", desc: "종합소득세·부가가치세·재산세·자동차세 등 해마다 돌아오는 마감일을 달력으로 보고 내 캘린더에 넣습니다.", featured: false,
+    related: [{ label: "마감 임박 지원사업(혜택 찾기)", href: "/benefits/deadline" }, { label: "연휴·연차 붙여 쓰기 계산기", href: "/calc/holiday-leave" }, { label: "상속세 계산기", href: "/calc/inheritance-tax" }] },
   { slug: "inheritance-tax", title: "상속세 계산기", group: "돈·제도", desc: "일괄공제·배우자공제를 반영해 예상 상속세를 계산합니다.", featured: true,
     related: [{ label: "상속세 일괄공제 5억 원, 누구나 받을 수 있을까요?", href: "/ko/blog/inheritance-deduction" }, { label: "증여세 계산기", href: "/calc/gift-tax" }] },
   { slug: "gift-tax", title: "증여세 계산기", group: "돈·제도", desc: "증여재산공제와 10년 합산을 반영해 예상 증여세를 계산합니다.",
@@ -482,6 +485,7 @@ export function registerCalc(app: Express, h0: CalcHelpers) {
   const BACK = `<a href="/calc" style="display:inline-block;margin:0 0 12px;font-size:15px;font-weight:600;color:var(--sub);text-decoration:none">← 계산기 목록</a>`;
   const h: CalcHelpers = { ...h0, layout: (o) => h0.layout(o.canonical.endsWith("/calc") ? o : { ...o, body: BACK + o.body }) };
   registerHolidayCalc(app, h, relatedBox, FORM_CSS);
+  registerTaxCalendar(app, h, relatedBox, FORM_CSS);
   app.get("/calc", (req, res, next) => {
     if (h.skip(req)) return next();
     const grp = (g: string) => `<h2 style="margin:28px 0 12px;font-size:20px">${g}</h2><div class="grid" style="grid-template-columns:1fr">${CALC_LIST.filter((c) => c.group === g).map((c) => calcCard(c, ` ${WAGE_YEAR}년 12월 기준.`)).join("\n")}</div>`;

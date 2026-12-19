@@ -301,6 +301,7 @@ export function registerBlog(app: Express) {
       `  <url><loc>${SITE}/calc/weekly-holiday-pay</loc></url>`,
       `  <url><loc>${SITE}/calc/parental-leave-pay</loc></url>`,
       `  <url><loc>${SITE}/calc/holiday-leave</loc></url>`,
+      `  <url><loc>${SITE}/calc/tax-calendar</loc></url>`,
       posts.length ? `  <url><loc>${SITE}${BASE}</loc></url>` : "",
       ...Object.keys(PILLARS).filter((k) => posts.some((p) => p.pillar === k)).map((k) => `  <url><loc>${SITE}${BASE}/topic/${k}</loc></url>`),
       ...posts.map((p) => `  <url><loc>${SITE}${BASE}/${p.slug}</loc><lastmod>${p.updated}</lastmod></url>`),
