@@ -74,15 +74,14 @@ function loadPosts(): Post[] {
 const EMAIL = "globalmarketradar@gmail.com";
 const PILLARS: Record<string, string> = { "money-law": "돈·제도", "numbers-calendar": "날짜·숫자", "ai-howto": "AI 사용법" };
 const CSS = `
-:root{--ink:#14202b;--sub:#5a6672;--line:#e5e9ee;--bg:#f7f9fb;--ac:#0f766e;--ac2:#e6f4f1}
+:root{--ink:#14202b;--sub:#5a6672;--line:#e5e9ee;--bg:#f7f9fb;--ac:#1456b8;--ac2:#e8f0fc}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
 body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;color:var(--ink);background:#fff;line-height:1.8;font-size:17px;word-break:keep-all}
 a{color:var(--ac)}
 .hd{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .hd div{max-width:960px;margin:0 auto;padding:0 20px;height:60px;display:flex;justify-content:space-between;align-items:center}
 .logo{display:flex;align-items:center;gap:9px;color:var(--ink);text-decoration:none;font-weight:800;font-size:20px;letter-spacing:.5px}
-.logo i{width:22px;height:22px;border-radius:50%;border:2px solid var(--ac);position:relative;display:inline-block}
-.logo i:after{content:"";position:absolute;left:50%;top:50%;width:8px;height:2px;background:var(--ac);transform-origin:0 50%;transform:rotate(-40deg)}
+.logo img{width:34px;height:34px;border-radius:50%;object-fit:cover}
 nav.top{display:flex;gap:22px;font-size:15px}nav.top a{color:var(--sub);text-decoration:none;font-weight:600}nav.top a:hover{color:var(--ac)}
 main{max-width:720px;margin:0 auto;padding:36px 20px 72px}
 .wrap{max-width:960px;margin:0 auto;padding:0 20px}
@@ -98,7 +97,7 @@ blockquote{margin:16px 0;padding:6px 16px;border-left:4px solid var(--ac);backgr
 .sec{padding:52px 0 8px}.sec h2{margin:0 0 20px;font-size:24px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
 .post{display:block;border:1px solid var(--line);border-radius:14px;padding:20px;text-decoration:none;color:var(--ink);background:#fff;transition:.15s}
-.post:hover{border-color:var(--ac);box-shadow:0 6px 20px rgba(15,118,110,.10);transform:translateY(-2px)}
+.post:hover{border-color:var(--ac);box-shadow:0 6px 20px rgba(20,86,184,.12);transform:translateY(-2px)}
 .post b{display:block;font-size:18px;line-height:1.5;margin:8px 0 6px}.post span.d{display:block;color:var(--sub);font-size:14.5px;line-height:1.65}
 .pill{display:inline-block;background:var(--ac2);color:var(--ac);font-size:12.5px;font-weight:700;padding:2px 10px;border-radius:99px}
 .date{display:block;margin-top:12px;color:#8a95a1;font-size:13px}
@@ -122,7 +121,7 @@ function layout(opts: { title: string; description: string; canonical: string; b
 <link rel="canonical" href="${opts.canonical}">${opts.noindex ? '<meta name="robots" content="noindex">' : ""}
 <meta property="og:type" content="${opts.ogType || "website"}"><meta property="og:locale" content="ko_KR"><meta property="og:title" content="${t}"><meta property="og:description" content="${d}"><meta property="og:url" content="${opts.canonical}">
 <style>${CSS}</style>${ld}</head><body>
-<div class="hd"><div><a class="logo" href="/"><i></i>GMR</a><nav class="top"><a href="${BASE}">블로그</a><a href="/#services">서비스</a><a href="/about">소개</a><a href="/contact">문의</a></nav></div></div>
+<div class="hd"><div><a class="logo" href="/"><img src="/gmr-logo.jpg" alt="GMR" width="34" height="34">GMR</a><nav class="top"><a href="${BASE}">블로그</a><a href="/#services">서비스</a><a href="/about">소개</a><a href="/contact">문의</a></nav></div></div>
 ${opts.wide ? opts.body : `<main>${opts.body}</main>`}
 <footer><div class="wrap"><b>GMR</b> · Global Market Radar<br>글마다 확인한 날짜와 출처를 적습니다. 내용이 바뀌면 글을 고치거나 내립니다.<br><br><a href="/about">소개</a><a href="/contact">문의</a><a href="/privacy">개인정보처리방침</a><a href="/terms">이용약관</a></div></footer>
 </body></html>`;
