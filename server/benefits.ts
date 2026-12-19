@@ -202,13 +202,13 @@ export function registerBenefits(app: Express, h: BenefitsHelpers) {
     const regionOpts = [opt("", regionQ, "전국 전체"), ...REGIONS.map((r) => opt(r, regionQ))];
     const filtered = base.toString() !== "" && base.toString() !== "tab=biz";
     const title = tab === "people" ? "정부 혜택 찾기 (개인·가구)" : "정부 지원사업 찾기 (소상공인·창업·기업)";
-    const body = `${css}<div class="bf"><h1>정부 혜택 찾기</h1><p class="meta">공식 공개 데이터(정부24 보조금24, 기업마당)를 모아 조건별로 찾아 봅니다. ${fetched ? `${esc(fetched)} 기준.` : ""} 신청 자격과 금액은 반드시 공식 안내에서 다시 확인하세요.</p>
+    const body = `${css}<div class="bf"><h1>정부 혜택 찾기</h1><p class="meta">대상·분야·지역 조건별로 정부 혜택과 지원사업을 찾아 봅니다. ${fetched ? `${esc(fetched)} 기준.` : ""} 신청 자격과 금액은 반드시 공식 안내에서 다시 확인하세요.</p>
 <div class="tabs"><a class="${tab === "people" ? "on" : ""}" href="/benefits">개인·가구</a><a class="${tab === "biz" ? "on" : ""}" href="/benefits?tab=biz">사업자·창업</a></div>
 <form class="f" method="get" action="/benefits" id="bff">${tab === "biz" ? '<input type="hidden" name="tab" value="biz">' : ""}<select name="who" aria-label="대상">${whoOpts.join("")}</select><select name="field" aria-label="분야">${fieldOpts.join("")}</select><select name="region" aria-label="지역">${regionOpts.join("")}</select><label class="sm" style="display:flex;align-items:center;gap:6px"><input type="checkbox" name="closed" value="1"${showClosed ? " checked" : ""} style="width:auto">마감 포함</label><div class="sr"><input name="q" value="${esc(q)}" placeholder="검색어를 입력하세요 (예: 출산, 청년, 월세)" maxlength="40" aria-label="검색어"><button type="submit">검색</button></div></form>
 <p class="sm">${sorted.length.toLocaleString("ko-KR")}건 ${tab === "biz" ? "· 마감이 가까운 순" : "· 조회수 순"}${regionQ ? ` · ${esc(regionQ)} 지역과 전국 대상 혜택` : ""}</p>
 ${slice.length ? slice.map((x) => card(x, today)).join("") : "<p>조건에 맞는 항목이 없습니다. 조건을 줄여 보세요.</p>"}${pager(base, p, pages)}
 <script>(function(){var f=document.getElementById("bff");if(!f)return;f.addEventListener("change",function(e){var t=e.target;if(t&&t.name!=="q")f.submit();});})();</script><div class="note">이 목록은 정부·지자체가 공개한 정보를 그대로 모은 것이며, 개별 자격 판정이 아닙니다. 소득·재산·거주지 같은 요건과 최신 내용은 각 항목의 공식 안내 링크에서 확인하세요.</div></div>`;
-    h.send(res, 200, h.layout({ title: `${title} | GMR`, description: "정부24 보조금24와 기업마당의 공개 데이터를 모아, 대상·분야·지역별로 찾아볼 수 있는 정부 혜택·지원사업 검색.", canonical: `${h.site}/benefits${tab === "biz" ? "?tab=biz" : ""}`, body: `<div class="wrap">${body}</div>`, wide: true, noindex: filtered || p > 1 }));
+    h.send(res, 200, h.layout({ title: `${title} | GMR`, description: "대상·분야·지역별로 찾아볼 수 있는 정부 혜택·지원사업 검색.", canonical: `${h.site}/benefits${tab === "biz" ? "?tab=biz" : ""}`, body: `<div class="wrap">${body}</div>`, wide: true, noindex: filtered || p > 1 }));
   });
 
   // ---- 마감 임박 ----
@@ -218,11 +218,11 @@ ${slice.length ? slice.map((x) => card(x, today)).join("") : "<p>조건에 맞�
     const week = new Date(Date.now() + 9 * 3600e3 + 7 * 864e5).toISOString().slice(0, 10);
     const open = biz.filter((x) => x.end && x.end >= today).sort((a, b) => (a.end! < b.end! ? -1 : a.end! > b.end! ? 1 : b.views - a.views));
     const soon = open.filter((x) => x.end! <= week), later = open.filter((x) => x.end! > week).slice(0, 60);
-    const body = `${css}<div class="bf"><h1>마감 임박 지원사업</h1><p class="meta">${fetched ? esc(fetched) + " 기준 · " : ""}기업마당 공고 중 신청 마감일이 정해진 것만 마감이 가까운 순으로 보여 드립니다. 마감일은 공식 공고에서 한 번 더 확인하세요.</p>
+    const body = `${css}<div class="bf"><h1>마감 임박 지원사업</h1><p class="meta">${fetched ? esc(fetched) + " 기준 · " : ""}신청 마감일이 정해진 지원사업만 마감이 가까운 순으로 보여 드립니다. 마감일은 공식 공고에서 한 번 더 확인하세요.</p>
 <h2>7일 안에 마감 (${soon.length}건)</h2>${soon.length ? soon.map((x) => card(x, today)).join("") : "<p>7일 안에 마감되는 공고가 없습니다.</p>"}
 <h2>그다음 마감 (${later.length}건)</h2>${later.map((x) => card(x, today)).join("")}
 <p><a href="/benefits?tab=biz">전체 사업자·창업 지원사업 보기 →</a></p></div>`;
-    h.send(res, 200, h.layout({ title: "마감 임박 지원사업 | GMR", description: "신청 마감이 가까운 정부 지원사업 공고를 마감일 순으로 모았습니다. 기업마당 공고 기준.", canonical: `${h.site}/benefits/deadline`, body: `<div class="wrap">${body}</div>`, wide: true }));
+    h.send(res, 200, h.layout({ title: "마감 임박 지원사업 | GMR", description: "신청 마감이 가까운 정부 지원사업 공고를 마감일 순으로 모았습니다.", canonical: `${h.site}/benefits/deadline`, body: `<div class="wrap">${body}</div>`, wide: true }));
   });
 
   // ---- 상세 ----
@@ -240,9 +240,9 @@ ${slice.length ? slice.map((x) => card(x, today)).join("") : "<p>조건에 맞�
 <span class="tag">${esc(who2(x))}</span>${x.field ? `<span class="tag g">${esc(x.field)}</span>` : ""}${x.type ? `<span class="tag g">${esc(x.type)}</span>` : ""}${badge(x, today)}
 <h1>${esc(x.name)}</h1><p class="meta">${esc(x.org)}${x.region && x.region !== "전국" ? ` · ${esc(x.region)}` : ""} · 확인일 ${esc(fetched || "-")} · 신청기한 ${esc(dl(x))}</p>
 ${(() => { const st = status(x, today); if (st.k === "ended") return `<div class="note" style="background:#fdecec;border-color:#f3b8b8;color:#7a1d1d"><b>신청기간이 지난 안내입니다.</b> 이 안내에 적힌 마지막 신청 날짜는 ${esc(st.end)}입니다. 해마다 다시 열리는 사업일 수 있으니, 새 일정은 아래 공식 링크에서 확인하세요.</div>`; if (st.k === "open") return `<div class="note" style="background:#e4f6ea;border-color:#a9dcba;color:#14532d"><b>신청 중입니다.</b> 안내에 적힌 마지막 날짜는 ${esc(st.end)}입니다(D-${dday(st.end!, today)}). 마감 직전에는 서버가 몰릴 수 있으니 미리 확인하세요.</div>`; if (st.k === "always") return '<div class="note" style="background:#e6f0ff;border-color:#b9d2f7;color:#12356b"><b>상시 신청하는 사업입니다.</b> 신청 기간이 따로 정해져 있지 않습니다. 다만 예산이 소진되면 일찍 끝날 수 있습니다.</div>'; if (st.k === "varies") return '<div class="note"><b>접수기관마다 신청 시기가 다릅니다.</b> 지금 신청할 수 있는지는 해당 기관의 공고에서 확인해 주세요.</div>'; if (st.k === "rel") return '<div class="note"><b>정해진 시기나 본인 상황에 따라 신청합니다.</b> 예를 들어 휴가·급여가 끝난 뒤 일정 기간 안에, 또는 매년 정해진 기간에 신청하는 방식입니다. 아래 신청기한 문구를 확인해 주세요.</div>'; return '<div class="note"><b>신청 시기를 이 안내만으로는 판단할 수 없습니다.</b> 아래 신청기한 문구와 공식 링크에서 직접 확인해 주세요.</div>'; })()}
-${explain[x.id] ? `<div class="note" style="background:#f4f9ff;border-color:#cfe0fa;color:#1c2733;font-size:16px;line-height:1.8"><b style="display:block;margin-bottom:8px">쉽게 풀어 쓰면</b>${nl(explain[x.id].easy)}<div class="sm" style="margin-top:10px">아래 원문을 GMR이 ${esc(fetched || "")} 기준으로 풀어 쓴 설명입니다. 정확한 조건은 아래 원문과 공식 안내를 따르세요.</div></div>` : ""}<dl>${row("한눈에 보기", x.summary)}${row(x.src === "b" ? "대상" : "누가 받을 수 있나요?", x.target)}${row("선정 기준", x.criteria || "")}${row(x.src === "b" ? "사업 개요" : "무엇을 지원하나요?", x.content)}${row("신청 방법", x.how)}${row("문의", x.tel)}</dl>
+${explain[x.id] ? `<div class="note" style="background:#f4f9ff;border-color:#cfe0fa;color:#1c2733;font-size:16px;line-height:1.8"><b style="display:block;margin-bottom:8px">쉽게 풀어 쓰면</b>${nl(explain[x.id].easy)}<div class="sm" style="margin-top:10px">아래 원문을 ${esc(fetched || "")} 기준으로 풀어 쓴 설명입니다. 정확한 조건은 아래 원문과 공식 안내를 따르세요.</div></div>` : ""}<dl>${row("한눈에 보기", x.summary)}${row(x.src === "b" ? "대상" : "누가 받을 수 있나요?", x.target)}${row("선정 기준", x.criteria || "")}${row(x.src === "b" ? "사업 개요" : "무엇을 지원하나요?", x.content)}${row("신청 방법", x.how)}${row("문의", x.tel)}</dl>
 <p style="margin-top:26px">${official ? `<a class="btn3" href="${esc(official)}" target="_blank" rel="noopener nofollow">${srcName}에서 공식 내용 보기</a>` : ""}${apply ? ` <a class="btn3" style="background:#fff;color:var(--ac)!important;border:1.5px solid var(--ac)" href="${esc(apply)}" target="_blank" rel="noopener nofollow">신청 사이트</a>` : ""}</p>
-<div class="note">이 페이지는 ${srcName}가 공개한 정보를 ${esc(fetched || "")} 기준으로 옮긴 것입니다. 지원 대상, 금액, 기한은 바뀔 수 있고 개별 자격 여부는 공식 안내와 담당 기관이 판단합니다. 신청 전에 위 공식 링크에서 최신 내용을 확인하세요.</div></div>`;
+<div class="note">이 페이지는 ${esc(fetched || "")} 기준입니다. 지원 대상, 금액, 기한은 바뀔 수 있고 개별 자격 여부는 공식 안내와 담당 기관이 판단합니다. 신청 전에 위 공식 링크에서 최신 내용을 확인하세요.</div></div>`;
     const idx = isIndexable(x, today);
     const desc = (x.summary || x.content.replace(/\s+/g, " ")).slice(0, 120);
     h.send(res, 200, h.layout({ title: `${x.name} | 정부 혜택 찾기 | GMR`, description: desc, canonical: `${h.site}/benefits/i/${x.id}`, body, noindex: !idx }));
