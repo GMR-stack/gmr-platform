@@ -21,7 +21,6 @@ interface Item {
 
 const REGIONS = ["서울", "부산", "대구", "인천", "광주", "대전", "울산", "세종", "경기", "강원", "충북", "충남", "전북", "전남", "경북", "경남", "제주"];
 const PAGE = 20;
-const TOP_INDEXED = 300;
 
 const esc = (s: unknown) =>
   String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -34,26 +33,71 @@ function load(dir: string) {
     try { return JSON.parse(fs.readFileSync(path.join(dir, f), "utf-8")); } catch { return []; }
   };
   const gov = read("gov24.json"), biz = read("bizinfo.json");
+  let explain: Record<string, { easy: string }> = {};
+  try { explain = JSON.parse(fs.readFileSync(path.join(dir, "explain.json"), "utf-8")); } catch { /* none yet */ }
   let fetched = "";
   try { fetched = JSON.parse(fs.readFileSync(path.join(dir, "meta.json"), "utf-8")).fetched || ""; } catch { /* no meta */ }
-  return { gov, biz, fetched };
+  return { gov, biz, fetched, explain };
 }
 
 export function registerBenefits(app: Express, h: BenefitsHelpers) {
   const dir = path.resolve(process.cwd(), "benefits-data");
-  const { gov, biz, fetched } = load(dir);
+  const { gov, biz, fetched, explain } = load(dir);
   const all = [...gov, ...biz];
   const byId = new Map(all.map((x) => [x.id, x]));
-  const topGov = new Set([...gov].sort((a, b) => b.views - a.views).slice(0, TOP_INDEXED).map((x) => x.id));
 
   const isPeople = (x: Item) => x.src === "g" && (x.who.includes("개인") || x.who.includes("가구"));
   const isBiz = (x: Item) => x.src === "b" || x.who.includes("소상공인") || x.who.includes("법인/시설/단체");
-  const isClosed = (x: Item, today: string) => !!x.end && x.end < today;
-  const isIndexable = (x: Item, today: string) => {
-    if (x.src === "g") return topGov.has(x.id);
-    if (isClosed(x, today)) return false;
-    return true;
-  };
+  // 신청 상태: open(신청 중) / always(상시) / ended(신청기간 종료) / unknown(시기 확인 필요)
+  type St = { k: "open" | "always" | "ended" | "varies" | "rel" | "unknown"; end?: string };
+  const stCache = new Map<string, St>();
+  let stDay = "";
+  function parseGov(text: string, today: string): St {
+    const t = text || "";
+    let year = "", last = "";
+    for (const q of t.matchAll(/(20\d{2})(\d{2})(\d{2})/g)) {
+      const iso = `${q[1]}-${q[2]}-${q[3]}`;
+      if (+q[2] >= 1 && +q[2] <= 12 && +q[3] >= 1 && +q[3] <= 31 && iso > last) last = iso;
+    }
+    const re = /(?:(\d{4})\s*(?:[.\-]|년)\s*)?(\d{1,2})\s*(?:[.\-]|월)\s*(\d{1,2})/g;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(t))) {
+      if (m[1]) year = m[1];
+      if (!year) continue;
+      const mo = +m[2], d = +m[3];
+      if (mo < 1 || mo > 12 || d < 1 || d > 31) continue;
+      const iso = `${year}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+      if (iso > last) last = iso;
+    }
+    if (last) return last < today ? { k: "ended", end: last } : { k: "open", end: last };
+    if (/상시|수시|연중|언제든/.test(t)) return { k: "always" };
+    if (/별\s*상이|별로\s*다|따라\s*다를/.test(t)) return { k: "varies" };
+    if (/이내|이후|생일|속하는\s*달|지체\s*없이|매년|정기|반기|상반기|하반기|학기/.test(t)) return { k: "rel" };
+    return { k: "unknown" };
+  }
+  function status(x: Item, today: string): St {
+    if (stDay !== today) { stCache.clear(); stDay = today; }
+    const c = stCache.get(x.id);
+    if (c) return c;
+    let r: St;
+    if (x.src === "b") r = x.end ? (x.end < today ? { k: "ended", end: x.end } : { k: "open", end: x.end }) : /상시|수시|연중/.test(x.deadline || "") ? { k: "always" } : { k: "unknown" };
+    else r = parseGov(x.deadline, today);
+    stCache.set(x.id, r);
+    return r;
+  }
+  const isClosed = (x: Item, today: string) => status(x, today).k === "ended";
+  const dday = (end: string, today: string) => Math.round((Date.parse(end) - Date.parse(today)) / 864e5);
+  function badge(x: Item, today: string) {
+    const st = status(x, today);
+    if (st.k === "open") { const d = dday(st.end!, today); return `<span class="tag ok">신청 중${d <= 14 ? ` · D-${d}` : ""}</span>`; }
+    if (st.k === "always") return '<span class="tag al">상시 신청</span>';
+    if (st.k === "ended") return '<span class="tag red">신청기간 종료</span>';
+    if (st.k === "varies") return '<span class="tag unk">접수기관별로 다름</span>';
+    if (st.k === "rel") return '<span class="tag unk">정해진 시기·조건에 신청</span>';
+    return '<span class="tag unk">시기 확인 필요</span>';
+  }
+  // 쉬운 설명이 붙은 항목만 검색 노출(index). 나머지는 사이트 안 검색용(noindex).
+  const isIndexable = (x: Item, _today: string) => !!explain[x.id];
 
   const css = `<style>
 .bf h1{font-size:30px;margin:28px 0 6px}.bf .meta{color:var(--sub);font-size:14px;margin:0 0 18px}
@@ -67,7 +111,7 @@ export function registerBenefits(app: Express, h: BenefitsHelpers) {
 .bf .item:hover{border-color:var(--ac);box-shadow:0 6px 20px rgba(20,86,184,.12)}
 .bf .item b{display:block;font-size:17px;margin:6px 0}.bf .item p{margin:0 0 8px;color:var(--sub);font-size:14.5px}
 .bf .tag{display:inline-block;font-size:12.5px;padding:2px 9px;border-radius:99px;background:var(--ac2);color:var(--ac);font-weight:700;margin-right:6px}
-.bf .tag.g{background:#eef1f4;color:#4a5560}.bf .tag.red{background:#fdecec;color:#c0392b}
+.bf .tag.g{background:#eef1f4;color:#4a5560}.bf .tag.red{background:#fdecec;color:#c0392b}.bf .tag.ok{background:#e4f6ea;color:#1b7a3d}.bf .tag.al{background:#e6f0ff;color:#1456b8}.bf .tag.unk{background:#f1f1f1;color:#666}
 .bf .sm{font-size:13px;color:#5a6672}
 .bf .pg{display:flex;gap:6px;flex-wrap:wrap;margin:18px 0}.bf .pg a,.bf .pg span{padding:7px 12px;border:1px solid var(--line);border-radius:8px;text-decoration:none;color:var(--sub)}.bf .pg span{background:var(--ac);color:#fff;border-color:var(--ac)}
 .bf dl{margin:0}.bf dt{font-weight:800;margin:22px 0 6px}.bf dd{margin:0;line-height:1.75}
@@ -83,9 +127,8 @@ export function registerBenefits(app: Express, h: BenefitsHelpers) {
     return (x.deadline || "공식 안내 확인").replace(/[○●ㆍ]/g, " ").replace(/\s+/g, " ").trim();
   }
   function card(x: Item, today: string) {
-    const closed = isClosed(x, today);
     const sum = x.summary || x.content.replace(/\s+/g, " ").slice(0, 110);
-    return `<a class="item" href="/benefits/i/${x.id}"><span class="tag">${esc(who2(x))}</span>${x.field ? `<span class="tag g">${esc(x.field)}</span>` : ""}${x.region && x.region !== "전국" ? `<span class="tag g">${esc(x.region)}</span>` : ""}${closed ? '<span class="tag red">마감</span>' : ""}<b>${esc(x.name)}</b><p>${esc(sum)}</p><span class="sm">${esc(x.org)} · 신청기한 ${esc(dl(x).slice(0, 60))}</span></a>`;
+    return `<a class="item" href="/benefits/i/${x.id}"><span class="tag">${esc(who2(x))}</span>${x.field ? `<span class="tag g">${esc(x.field)}</span>` : ""}${x.region && x.region !== "전국" ? `<span class="tag g">${esc(x.region)}</span>` : ""}${badge(x, today)}<b>${esc(x.name)}</b><p>${esc(sum)}</p><span class="sm">${esc(x.org)} · 신청기한 ${esc(dl(x).slice(0, 60))}</span></a>`;
   }
   function pager(base: URLSearchParams, page: number, pages: number) {
     if (pages <= 1) return "";
@@ -182,15 +225,14 @@ ${slice.length ? slice.map((x) => card(x, today)).join("") : "<p>조건에 맞�
       return h.send(res, 404, h.layout({ title: "항목을 찾을 수 없습니다", description: "", canonical: `${h.site}/benefits`, noindex: true, body: `<div class="bf"><h1>항목을 찾을 수 없습니다</h1><p><a href="/benefits">혜택 찾기로 돌아가기</a></p></div>` }));
     }
     const today = todayKst();
-    const closed = isClosed(x, today);
     const row = (t: string, v: string) => (v && v.trim() ? `<dt>${t}</dt><dd>${nl(v)}</dd>` : "");
     const official = safeUrl(x.url), apply = safeUrl(x.applyUrl);
     const srcName = x.src === "g" ? "정부24(보조금24)" : "기업마당";
-    const body = `${css}<div class="bf"><p class="sm"><a href="/benefits${x.src === "b" ? "?tab=biz" : ""}">← 목록으로</a></p>
-<span class="tag">${esc(who2(x))}</span>${x.field ? `<span class="tag g">${esc(x.field)}</span>` : ""}${x.type ? `<span class="tag g">${esc(x.type)}</span>` : ""}${closed ? '<span class="tag red">마감</span>' : ""}
+    const body = `${css}<div class="bf"><p class="sm"><a id="bk" href="/benefits${x.src === "b" ? "?tab=biz" : ""}">← 목록으로</a></p><script>(function(){var a=document.getElementById("bk"),r=document.referrer||"";if(a&&r.indexOf(location.host+"/benefits")>-1&&r.indexOf("/benefits/i/")<0)a.addEventListener("click",function(e){e.preventDefault();history.back();});})();</script>
+<span class="tag">${esc(who2(x))}</span>${x.field ? `<span class="tag g">${esc(x.field)}</span>` : ""}${x.type ? `<span class="tag g">${esc(x.type)}</span>` : ""}${badge(x, today)}
 <h1>${esc(x.name)}</h1><p class="meta">${esc(x.org)}${x.region && x.region !== "전국" ? ` · ${esc(x.region)}` : ""} · 확인일 ${esc(fetched || "-")} · 신청기한 ${esc(dl(x))}</p>
-${closed ? '<div class="note"><b>이미 마감된 공고입니다.</b> 비슷한 새 공고가 올라오는지 목록에서 확인해 보세요.</div>' : ""}
-<dl>${row("한눈에 보기", x.summary)}${row(x.src === "b" ? "대상" : "누가 받을 수 있나요?", x.target)}${row("선정 기준", x.criteria || "")}${row(x.src === "b" ? "사업 개요" : "무엇을 지원하나요?", x.content)}${row("신청 방법", x.how)}${row("문의", x.tel)}</dl>
+${(() => { const st = status(x, today); if (st.k === "ended") return `<div class="note" style="background:#fdecec;border-color:#f3b8b8;color:#7a1d1d"><b>신청기간이 지난 안내입니다.</b> 이 안내에 적힌 마지막 신청 날짜는 ${esc(st.end)}입니다. 해마다 다시 열리는 사업일 수 있으니, 새 일정은 아래 공식 링크에서 확인하세요.</div>`; if (st.k === "open") return `<div class="note" style="background:#e4f6ea;border-color:#a9dcba;color:#14532d"><b>신청 중입니다.</b> 안내에 적힌 마지막 날짜는 ${esc(st.end)}입니다(D-${dday(st.end!, today)}). 마감 직전에는 서버가 몰릴 수 있으니 미리 확인하세요.</div>`; if (st.k === "always") return '<div class="note" style="background:#e6f0ff;border-color:#b9d2f7;color:#12356b"><b>상시 신청하는 사업입니다.</b> 신청 기간이 따로 정해져 있지 않습니다. 다만 예산이 소진되면 일찍 끝날 수 있습니다.</div>'; if (st.k === "varies") return '<div class="note"><b>접수기관마다 신청 시기가 다릅니다.</b> 지금 신청할 수 있는지는 해당 기관의 공고에서 확인해 주세요.</div>'; if (st.k === "rel") return '<div class="note"><b>정해진 시기나 본인 상황에 따라 신청합니다.</b> 예를 들어 휴가·급여가 끝난 뒤 일정 기간 안에, 또는 매년 정해진 기간에 신청하는 방식입니다. 아래 신청기한 문구를 확인해 주세요.</div>'; return '<div class="note"><b>신청 시기를 이 안내만으로는 판단할 수 없습니다.</b> 아래 신청기한 문구와 공식 링크에서 직접 확인해 주세요.</div>'; })()}
+${explain[x.id] ? `<div class="note" style="background:#f4f9ff;border-color:#cfe0fa;color:#1c2733;font-size:16px;line-height:1.8"><b style="display:block;margin-bottom:8px">쉽게 풀어 쓰면</b>${nl(explain[x.id].easy)}<div class="sm" style="margin-top:10px">아래 원문을 GMR이 ${esc(fetched || "")} 기준으로 풀어 쓴 설명입니다. 정확한 조건은 아래 원문과 공식 안내를 따르세요.</div></div>` : ""}<dl>${row("한눈에 보기", x.summary)}${row(x.src === "b" ? "대상" : "누가 받을 수 있나요?", x.target)}${row("선정 기준", x.criteria || "")}${row(x.src === "b" ? "사업 개요" : "무엇을 지원하나요?", x.content)}${row("신청 방법", x.how)}${row("문의", x.tel)}</dl>
 <p style="margin-top:26px">${official ? `<a class="btn3" href="${esc(official)}" target="_blank" rel="noopener nofollow">${srcName}에서 공식 내용 보기</a>` : ""}${apply ? ` <a class="btn3" style="background:#fff;color:var(--ac)!important;border:1.5px solid var(--ac)" href="${esc(apply)}" target="_blank" rel="noopener nofollow">신청 사이트</a>` : ""}</p>
 <div class="note">이 페이지는 ${srcName}가 공개한 정보를 ${esc(fetched || "")} 기준으로 옮긴 것입니다. 지원 대상, 금액, 기한은 바뀔 수 있고 개별 자격 여부는 공식 안내와 담당 기관이 판단합니다. 신청 전에 위 공식 링크에서 최신 내용을 확인하세요.</div></div>`;
     const idx = isIndexable(x, today);
