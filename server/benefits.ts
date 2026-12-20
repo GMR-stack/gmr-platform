@@ -139,12 +139,12 @@ export function registerBenefits(app: Express, h: BenefitsHelpers) {
     const sum = x.summary || x.content.replace(/\s+/g, " ").slice(0, 110);
     return `<a class="item" href="/benefits/i/${x.id}"><span class="tag">${esc(who2(x))}</span>${x.field ? `<span class="tag g">${esc(x.field)}</span>` : ""}${x.region && x.region !== "전국" ? `<span class="tag g">${esc(x.region)}</span>` : ""}${badge(x, today)}<b>${esc(x.name)}</b><p>${esc(sum)}</p><span class="sm">${esc(x.org)} · 신청기한 ${esc(dl(x).slice(0, 60))}</span></a>`;
   }
-  function pager(base: URLSearchParams, page: number, pages: number) {
+  function pager(base: URLSearchParams, page: number, pages: number, basePath = "/benefits") {
     if (pages <= 1) return "";
     const out: string[] = [];
     const link = (p: number, label: string) => {
       const q = new URLSearchParams(base); q.set("page", String(p));
-      return `<a href="/benefits?${esc(q.toString())}">${label}</a>`;
+      return `<a href="${basePath}?${esc(q.toString())}">${label}</a>`;
     };
     const lo = Math.max(1, page - 2), hi = Math.min(pages, page + 2);
     if (page > 1) out.push(link(page - 1, "이전"));
@@ -205,11 +205,87 @@ export function registerBenefits(app: Express, h: BenefitsHelpers) {
     const title = tab === "people" ? "정부 혜택 찾기 (개인·가구)" : "정부 지원사업 찾기 (소상공인·창업·기업)";
     const body = `${css}<div class="bf"><h1>정부 혜택 찾기</h1><p class="meta">대상·분야·지역 조건별로 정부 혜택과 지원사업을 찾아 봅니다. ${fetched ? `${esc(fetched)} 기준.` : ""} 신청 자격과 금액은 반드시 공식 안내에서 다시 확인하세요.</p>
 <div class="tabs"><a class="${tab === "people" ? "on" : ""}" href="/benefits">개인·가구</a><a class="${tab === "biz" ? "on" : ""}" href="/benefits?tab=biz">사업자·창업</a></div>
+<p class="sm" style="margin:0 0 10px">대상별로 모아 보기: ${AUDS.map((x) => `<a href="/benefits/for/${x.slug}">${esc(x.short)}</a>`).join(" · ")}</p>
 <form class="f" method="get" action="/benefits" id="bff">${tab === "biz" ? '<input type="hidden" name="tab" value="biz">' : ""}<select name="who" aria-label="대상">${whoOpts.join("")}</select><select name="field" aria-label="분야">${fieldOpts.join("")}</select><select name="region" aria-label="지역">${regionOpts.join("")}</select><label class="sm" style="display:flex;align-items:center;gap:6px"><input type="checkbox" name="closed" value="1"${showClosed ? " checked" : ""} style="width:auto">마감 포함</label><div class="sr"><input name="q" value="${esc(q)}" placeholder="검색어를 입력하세요 (예: 출산, 청년, 월세)" maxlength="40" aria-label="검색어"><button type="submit">검색</button></div></form>
 <p class="sm">${sorted.length.toLocaleString("ko-KR")}건 ${tab === "biz" ? "· 마감이 가까운 순" : "· 조회수 순"}${regionQ ? ` · ${esc(regionQ)} 지역과 전국 대상 혜택` : ""}</p>
 ${slice.length ? `<div class="il">${slice.map((x) => card(x, today)).join("")}</div>` : "<p>조건에 맞는 항목이 없습니다. 조건을 줄여 보세요.</p>"}${pager(base, p, pages)}
 <script>(function(){var f=document.getElementById("bff");if(!f)return;f.addEventListener("change",function(e){var t=e.target;if(t&&t.name!=="q")f.submit();});})();</script><div class="note">이 목록은 정부·지자체가 공개한 정보를 그대로 모은 것이며, 개별 자격 판정이 아닙니다. 소득·재산·거주지 같은 요건과 최신 내용은 각 항목의 공식 안내 링크에서 확인하세요.</div></div>`;
     h.send(res, 200, h.layout({ title: `${title} | GMR`, description: "대상·분야·지역별로 찾아볼 수 있는 정부 혜택·지원사업 검색.", canonical: `${h.site}/benefits${tab === "biz" ? "?tab=biz" : ""}`, body: `<div class="wrap">${body}</div>`, wide: true, noindex: filtered || p > 1 }));
+  });
+
+  // ---- 대상별 모음 (청년·신혼육아·어르신·소상공인창업) ----
+  // 분류는 혜택의 이름·요약·대상(원문)에 해당 낱말이 들어 있는지로만 판단한다. 자격 판정이 아니다.
+  interface Aud { slug: string; label: string; short: string; word: string; intro: string; pick: (x: Item) => boolean }
+  const nameSum = (x: Item) => `${x.name} ${x.summary}`;
+  const nameSumTarget = (x: Item) => `${x.name} ${x.summary} ${(x.target || "").slice(0, 160)}`;
+  const RE_YOUTH = /청년/, RE_FAMILY = /신혼|출산|임신|임산부|산모|영유아|육아|보육|난임|다자녀|둘째|셋째|신생아|어린이집|부모급여|아동수당/, RE_SENIOR = /어르신|노인|고령|기초연금|65세\s*이상|치매|경로|장수/;
+  const AUDS: Aud[] = [
+    { slug: "youth", label: "청년", short: "청년", word: "청년", intro: "혜택의 이름·요약·대상에 '청년'이 들어간 것을 모았습니다. 주거·일자리·금융처럼 분야가 다양하고, 지방자치단체가 정한 것이 많아 사는 지역을 고르면 그 지역 혜택과 전국 공통 혜택만 보입니다.", pick: (x) => isPeople(x) && RE_YOUTH.test(nameSum(x)) },
+    { slug: "newlywed-family", label: "신혼·임신·육아", short: "신혼·육아", word: "임신", intro: "신혼부부, 임신·출산, 영유아·육아와 관련된 혜택을 모았습니다. 이름·요약에 신혼, 임신, 출산, 육아, 보육 같은 낱말이 있거나 분야가 '임신·출산'인 혜택입니다. 거주 지역을 고르면 해당 지역 혜택과 전국 공통 혜택이 나옵니다.", pick: (x) => isPeople(x) && (x.field === "임신·출산" || RE_FAMILY.test(nameSum(x))) },
+    { slug: "senior", label: "어르신", short: "어르신", word: "어르신", intro: "이름·요약·대상에 어르신, 노인, 고령, 65세 이상, 기초연금, 치매 같은 낱말이 있는 혜택을 모았습니다. 의료·돌봄·생활 지원이 많고, 지역별로 다르게 운영되는 경우가 많아 거주 지역을 고르는 것이 좋습니다.", pick: (x) => isPeople(x) && RE_SENIOR.test(nameSumTarget(x)) },
+    { slug: "small-business", label: "소상공인·창업", short: "소상공인·창업", word: "창업", intro: "소상공인과 창업·중소기업을 대상으로 하는 지원사업을 모았습니다. 기업마당 공고와 소상공인 대상 혜택이 함께 들어 있고, 신청 마감이 있는 것은 마감이 가까운 순으로 먼저 보여 드립니다.", pick: (x) => x.src === "b" || x.who.includes("소상공인") },
+  ];
+  const audPool = new Map(AUDS.map((a) => [a.slug, all.filter(a.pick)]));
+  const audLinks = (cur = "") => `<div class="tabs" style="margin:6px 0 18px">${AUDS.map((a) => `<a class="${a.slug === cur ? "on" : ""}" href="/benefits/for/${a.slug}">${esc(a.short)}</a>`).join("")}</div>`;
+
+  app.get("/benefits/for", (req, res, next) => {
+    if (h.skip(req)) return next();
+    const today = todayKst();
+    const cards = AUDS.map((a) => {
+      const n = (audPool.get(a.slug) || []).filter((x) => !isClosed(x, today)).length;
+      return `<a class="item" href="/benefits/for/${a.slug}"><b>${esc(a.label)} 혜택 모음</b><p>${esc(a.intro.split(". ")[0])}.</p><span class="sm">${n.toLocaleString("ko-KR")}건</span></a>`;
+    }).join("");
+    const body = `${css}<div class="bf"><h1>대상별 정부 혜택 모음</h1><p class="meta">${fetched ? esc(fetched) + " 기준 · " : ""}받을 수 있는 대상에 맞춰 혜택을 모아 봤습니다. 신청 자격과 금액은 공식 안내에서 다시 확인하세요.</p><div class="il">${cards}</div><p><a href="/benefits">조건으로 직접 찾기 →</a></p></div>`;
+    h.send(res, 200, h.layout({ title: "대상별 정부 혜택 모음 | GMR", description: "청년, 신혼·임신·육아, 어르신, 소상공인·창업 대상 정부 혜택과 지원사업을 대상별로 모았습니다.", canonical: `${h.site}/benefits/for`, body: `<div class="wrap">${body}</div>`, wide: true }));
+  });
+
+  app.get("/benefits/for/:slug", (req, res, next) => {
+    if (h.skip(req)) return next();
+    const aud = AUDS.find((a) => a.slug === req.params.slug);
+    if (!aud) return next();
+    const today = todayKst();
+    const regionQ = REGIONS.includes(String(req.query.region || "")) || req.query.region === "전국" ? String(req.query.region) : "";
+    const fieldQ = String(req.query.field || "").slice(0, 20);
+    const page = Math.max(1, parseInt(String(req.query.page || "1"), 10) || 1);
+    const full = (audPool.get(aud.slug) || []).filter((x) => !isClosed(x, today));
+    let pool = full;
+    if (regionQ === "전국") pool = pool.filter((x) => x.region === "전국");
+    else if (regionQ) pool = pool.filter((x) => x.region === regionQ || x.region === "전국");
+    const fieldCnt = new Map<string, number>();
+    for (const x of pool) if (x.field) fieldCnt.set(x.field, (fieldCnt.get(x.field) || 0) + 1);
+    if (fieldQ) pool = pool.filter((x) => x.field === fieldQ);
+    // 정렬: 마감이 정해진 것은 가까운 순, 그다음 쉬운 설명이 있는 것, 조회수 순
+    const endOf = (x: Item) => { const st = status(x, today); return st.k === "open" && st.end ? st.end : "9999"; };
+    const sorted = [...pool].sort((a, b) => {
+      const ea = endOf(a), eb = endOf(b);
+      if (aud.slug === "small-business" && ea !== eb) return ea < eb ? -1 : 1;
+      const xa = explain[a.id] ? 1 : 0, xb = explain[b.id] ? 1 : 0;
+      return xb - xa || b.views - a.views;
+    });
+    const soon = sorted.filter((x) => { const e = endOf(x); return e !== "9999" && e <= new Date(Date.parse(today) + 30 * 864e5).toISOString().slice(0, 10); }).sort((a, b) => (endOf(a) < endOf(b) ? -1 : 1)).slice(0, 6);
+    const pages = Math.max(1, Math.ceil(sorted.length / PAGE));
+    const p = Math.min(page, pages);
+    const slice = sorted.slice((p - 1) * PAGE, p * PAGE);
+    const base = new URLSearchParams();
+    if (regionQ) base.set("region", regionQ);
+    if (fieldQ) base.set("field", fieldQ);
+    const pth = `/benefits/for/${aud.slug}`;
+    const mk = (r: string, f: string) => { const q = new URLSearchParams(); if (r) q.set("region", r); if (f) q.set("field", f); const s = q.toString(); return s ? `${pth}?${esc(s)}` : pth; };
+    const chip = (href: string, label: string, on: boolean) => `<a href="${href}" style="display:inline-block;margin:0 6px 8px 0;padding:7px 13px;border-radius:99px;border:1px solid ${on ? "var(--ac)" : "var(--line)"};background:${on ? "var(--ac)" : "#fff"};color:${on ? "#fff" : "var(--sub)"};font-weight:700;font-size:14px;text-decoration:none">${label}</a>`;
+    const regionChips = chip(mk("", fieldQ), "전체", !regionQ) + chip(mk("전국", fieldQ), "전국 공통", regionQ === "전국") + REGIONS.map((r) => chip(mk(r, fieldQ), r, regionQ === r)).join("");
+    const fieldChips = chip(mk(regionQ, ""), "모든 분야", !fieldQ) + [...fieldCnt.entries()].sort((a, b) => b[1] - a[1]).map(([f, n]) => chip(mk(regionQ, f), `${esc(f)} <span style="opacity:.7">${n}</span>`, fieldQ === f)).join("");
+    const filtered = !!(regionQ || fieldQ);
+    const body = `${css}<div class="bf"><a href="/benefits/for" style="font-size:15px;font-weight:600;color:var(--sub);text-decoration:none">← 대상별 모음</a><h1>${esc(aud.label)} 정부 혜택 모음</h1>
+<p class="meta">${fetched ? esc(fetched) + " 기준 · " : ""}신청기간이 끝난 혜택은 뺐습니다. 신청 자격과 금액은 반드시 공식 안내에서 다시 확인하세요.</p>${audLinks(aud.slug)}
+<p style="max-width:860px;line-height:1.8">${esc(aud.intro)}</p>
+<h2 style="font-size:17px;margin:22px 0 8px">지역</h2><div>${regionChips}</div>
+<h2 style="font-size:17px;margin:14px 0 8px">분야</h2><div>${fieldChips}</div>
+${!filtered && soon.length ? `<h2>마감이 가까운 혜택</h2><div class="il">${soon.map((x) => card(x, today)).join("")}</div>` : ""}
+<h2>${filtered ? "조건에 맞는 혜택" : "전체 혜택"} <span style="font-size:15px;color:var(--sub);font-weight:600">${sorted.length.toLocaleString("ko-KR")}건${regionQ && regionQ !== "전국" ? ` · ${esc(regionQ)}과 전국 공통` : ""}</span></h2>
+${slice.length ? `<div class="il">${slice.map((x) => card(x, today)).join("")}</div>` : "<p>조건에 맞는 항목이 없습니다. 지역이나 분야를 바꿔 보세요.</p>"}${pager(base, p, pages, pth)}
+<div class="note">이 모음은 혜택의 이름·요약·대상에 위 낱말이 들어 있는지로 분류한 것이며 개별 자격 판정이 아닙니다. 나이·소득·거주지 같은 요건과 최신 내용은 각 혜택의 공식 안내에서 확인하세요.</div>
+<p><a href="/benefits${aud.slug === "small-business" ? "?tab=biz" : ""}">조건으로 직접 찾기 →</a></p></div>`;
+    h.send(res, 200, h.layout({ title: `${aud.label} 정부 혜택 모음${regionQ ? ` (${regionQ})` : ""} | GMR`, description: `${aud.label} 대상 정부 혜택·지원사업 ${full.length.toLocaleString("ko-KR")}건을 지역·분야별로 모았습니다. 신청기간이 끝난 혜택은 제외했습니다.`, canonical: `${h.site}${pth}`, body: `<div class="wrap">${body}</div>`, wide: true, noindex: filtered || p > 1 }));
   });
 
   // ---- 마감 임박 ----
@@ -275,7 +351,7 @@ ${explain[x.id] ? `<div class="note" style="background:#f4f9ff;border-color:#cfe
   app.get("/benefits-sitemap.xml", (req, res, next) => {
     if (h.skip(req)) return next();
     const today = todayKst();
-    const urls = [`${h.site}/benefits`, `${h.site}/benefits?tab=biz`, `${h.site}/benefits/deadline`, ...all.filter((x) => isIndexable(x, today)).map((x) => `${h.site}/benefits/i/${x.id}`)];
+    const urls = [`${h.site}/benefits`, `${h.site}/benefits?tab=biz`, `${h.site}/benefits/deadline`, `${h.site}/benefits/for`, ...AUDS.map((x) => `${h.site}/benefits/for/${x.slug}`), ...all.filter((x) => isIndexable(x, today)).map((x) => `${h.site}/benefits/i/${x.id}`)];
     const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${esc(u)}</loc></url>`).join("\n")}\n</urlset>\n`;
     res.status(200).type("application/xml").send(xml);
   });
