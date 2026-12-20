@@ -286,7 +286,7 @@ function frame(){
   var mx=top.length?top[0].v:1;if(!SMAX)SMAX=mx;SMAX+=(mx-SMAX)*0.12;
   var pad=vert?56:64,yr=YS[Math.min(YS.length-1,Math.round(T))];
   if(!vert){x.fillStyle=WM;x.font="800 260px "+FONT;x.textAlign="right";x.fillText(yr,W-pad,H-pad-80);x.textAlign="left";}
-  var title=ttlOf(lblC(I)+LL(" 순위"," ranking")),sub=subOf((pm?LL("고른 "+st.isos.length+"개국 비교 · 막대 옆은 세계 순위",st.isos.length+" countries compared · world rank beside each bar"):LL("값이 큰 상위 "+N+"개국","Top "+N+" countries"))+(unL(I)?LL(" · 단위 "," · Unit: ")+unL(I):"")+(st.noSmall&&!pm?" · "+fl():""));
+  var title=ttlOf(lblC(I)+LL(" 순위"," ranking")+(pm?"":" TOP "+N)),sub=subOf((pm?LL("고른 "+st.isos.length+"개국 비교 · 막대 옆은 세계 순위",st.isos.length+" countries compared · world rank beside each bar"):LL("값이 큰 상위 "+N+"개국","Top "+N+" countries"))+(unL(I)?LL(" · 단위 "," · Unit: ")+unL(I):"")+(st.noSmall&&!pm?" · "+fl():""));
   var yy=head(x,W,pad,title,sub,vert,dark);
   var area0=yy+(vert?24:12),area1=vert?H-pad-SF(H,true)-225:H-pad-80,rh=Math.min((area1-area0)/N,vert?190:120);
   var flagW=vert?60:56,nameX=pad+flagW+16,nameW=vert?250:300,bx=nameX+nameW,valW=vert?210:190,bw=W-pad-valW-bx;
