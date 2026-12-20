@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { Express, Request, Response } from "express";
-import { registerWorldCreator, worldTabs, WORLD_CSS } from "./world-creator";
+import { registerWorldCreator, worldTabs, WORLD_CSS, BUILD_VER } from "./world-creator";
 
 // 세계 지도로 보는 한국. 나라 모양은 Natural Earth(공개 자료), 값은 world-data/*.json(예약 작업이 갱신).
 // 서버는 자료 파일을 그대로 내려 주고, 색칠·클릭·비교는 모두 방문자 브라우저에서 계산한다. 방문자 정보는 저장하지 않는다.
@@ -303,7 +303,7 @@ function useInd(id,after){
   var go=function(){st.ind=id;fillYears();if(after)after();paint();g("ld").style.display="none";var bs=document.querySelectorAll("#picks button");for(var q=0;q<bs.length;q++)bs[q].classList.toggle("on",bs[q].getAttribute("data-pick")===id);};
   if(DATA.data[id]){go();return;}
   g("ld").textContent="지표를 불러오는 중…";g("ld").style.display="flex";
-  fetch("/world/ind/"+id+".json").then(function(r){return r.json();}).then(function(f){DATA.data[id]=f.data;go();}).catch(function(){g("ld").textContent="지표를 불러오지 못했습니다.";});
+  fetch("/world/ind/"+id+".json?v="+(window.WVER||"")).then(function(r){return r.json();}).then(function(f){DATA.data[id]=f.data;go();}).catch(function(){g("ld").textContent="지표를 불러오지 못했습니다.";});
 }
 function fillControls(){
   DATA.indicators.forEach(function(x){IMAP[x.id]=x;});
@@ -408,7 +408,7 @@ function wireTools(){
   g("vx").onclick=function(){setVert(false);};
   document.addEventListener("keydown",function(e){if(e.key==="Escape")setVert(false);});
 }
-Promise.all([fetch("/world/geo.json").then(function(r){return r.json();}),fetch("/world/index.json").then(function(r){return r.json();}),fetch("/world/ind/hdi.json").then(function(r){return r.json();})]).then(function(a){
+Promise.all([fetch("/world/geo.json?v="+(window.WVER||"")).then(function(r){return r.json();}),fetch("/world/index.json?v="+(window.WVER||"")).then(function(r){return r.json();}),fetch("/world/ind/hdi.json?v="+(window.WVER||"")).then(function(r){return r.json();})]).then(function(a){
   GEO=a[0];DATA=a[1];DATA.data={hdi:a[2].data};fillControls();drawPicks();wireFind();init();wire();wireTools();fillYears();paint();g("ld").style.display="none";var hm=/ind=([a-z0-9_]+)(?:&y=([0-9]{4}))?/.exec(location.hash||"");if(hm&&IMAP[hm[1]])chooseInd(hm[1],hm[2]);
 }).catch(function(){g("ld").textContent="지도를 불러오지 못했습니다. 새로고침해 주세요.";});
 })();
@@ -527,7 +527,7 @@ export function registerWorld(app: Express, h: WorldHelpers) {
 <aside class="wd-side" id="side" aria-live="polite"></aside></div>
 <div class="wd-vsrc">출처: 세계은행·UNDP, GMR 가공 · globalmarketradar.com/world</div>
 <div class="wd-note"><p class="meta">지도에서 보이지 않는 작은 나라는 위의 '나라 찾기'에서 고를 수 있습니다. 휠이나 두 손가락으로 확대하고 끌어서 옮길 수 있습니다.</p><p class="wd-src">영상·블로그·카드뉴스 등에 이 화면이나 저장한 이미지를 쓸 때는 '출처: 세계은행·UNDP, GMR 가공'을 함께 적어 주세요. 저장 이미지에는 이 출처가 이미 들어 있습니다. 이미지는 지금 보이는 지도 화면(확대·이동한 상태) 그대로 저장됩니다.</p><p class="wd-src">출처: 세계은행(World Bank, 세계개발지표 WDI, CC BY 4.0), UNDP(인간개발보고서 자료, CC BY 3.0 IGO). 순위·색칠·기준 나라 비교는 GMR이 가공한 것으로, 세계은행·UNDP의 공식 입장이 아닙니다.</p></div></div>
-<script>${PAGE_JS}</script>`;
+<script>window.WVER="${BUILD_VER}";${PAGE_JS}</script>`;
     h.send(res, 200, h.layout({ title: "세계 지도로 탐색하기 | GMR", description: "인간개발지수·기대수명·교육기간·소득을 세계 지도에 색으로 칠하고, 한국을 기준으로 높은 나라와 낮은 나라를 비교해 봅니다.", canonical: `${h.site}/world/map`, body, wide: true }));
   });
 }

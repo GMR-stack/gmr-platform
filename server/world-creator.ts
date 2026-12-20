@@ -11,18 +11,23 @@ function g(i){return document.getElementById(i);}
 function fmtN(v,d){return Number(v).toLocaleString("ko-KR",{minimumFractionDigits:d,maximumFractionDigits:d});}
 function uT(u){u=u||"";return u?(/^[0-9]/.test(u)?" ("+u+" 단위)":" "+u):"";}
 function lblI(i){return i.name===i.tname?i.name:i.tname+" · "+i.name;}
-function srcN(i){return i.src==="undp"?"UNDP":"세계은행";}
-function srcLong(i){return i.src==="undp"?"UNDP(인간개발보고서)":"세계은행(세계개발지표 WDI)";}
-function nm(iso){var c=IDX.countries[iso];return c?c.ko:"";}
+function srcN(i){return i.src==="undp"?"UNDP":LL("세계은행","World Bank");}
+function srcLong(i){return i.src==="undp"?LL("UNDP(인간개발보고서)","UNDP (Human Development Report)"):LL("세계은행(세계개발지표 WDI)","World Bank (World Development Indicators)");}
+function nm(iso){var c=IDX.countries[iso];if(!c)return"";if(st.lang==="en"){if(c.a2&&window.Intl&&Intl.DisplayNames){try{var q=new Intl.DisplayNames(["en"],{type:"region"}).of(c.a2.toUpperCase());if(q&&q!==c.a2.toUpperCase())return q;}catch(e){}}return c.en||c.ko;}return c.ko;}
+function LL(k,e){return st.lang==="en"?e:k;}
+var UNITS={"":"","%":"%","100만 달러":"US$ million","100만 톤·km":"million ton-km","kWh":"kWh","kg":"kg","kg/헥타르":"kg/hectare","mm":"mm","㎍/㎥":"µg/m³","㎢":"km²","㎥":"m³","개":"","개월":"months","건":"","년":"years","달러":"US$","대":"","리터":"liters","명":"people","백만 톤":"million tonnes","비":"ratio","세":"years","자국 통화":"local currency","점":"points","종":"","지수":"index","지표값":"","톤":"tonnes","편":"","헥타르":"hectares"};
+function unL(i){var u=i.unit||"";if(st.lang!=="en")return u;if(/\(/.test(i.en||"")&&!/^(100만|백만)/.test(u))return"";return UNITS[u]!=null?UNITS[u]:u;}
+function lblC(i){return st.lang==="en"?(i.en||lblI(i)):lblI(i);}
+function setLang(){FONT=st.lang==="en"?FONT_EN:FONT_KO;}
 function eun(n){var c=n.charCodeAt(n.length-1);return n+((c>=44032&&c<=55203&&(c-44032)%28!==0)?"은":"는");}
 function findC(t){return NMAP[String(t||"").replace(/\s/g,"")]||null;}
-function loadInd(id,cb){if(CACHE[id])return cb(CACHE[id]);fetch("/world/ind/"+id+".json").then(function(r){return r.json();}).then(function(j){CACHE[id]=j.data;cb(j.data);});}
+function loadInd(id,cb){if(CACHE[id])return cb(CACHE[id]);fetch("/world/ind/"+id+".json?v="+(window.WVER||"")).then(function(r){return r.json();}).then(function(j){CACHE[id]=j.data;cb(j.data);});}
 function yearsOf(d){var s={};for(var k in d)for(var y in d[k])s[y]=1;return Object.keys(s).sort();}
 function defYear(d,ys){var cy=String(new Date().getFullYear()),cnt={},mx=0;for(var k in d)for(var y in d[k]){cnt[y]=(cnt[y]||0)+1;if(cnt[y]>mx)mx=cnt[y];}var ok=ys.filter(function(y){return y<=cy&&cnt[y]>=mx*0.8;});var p=ok.length?ok:ys;return p[p.length-1];}
 function wrapT(x,t,px,py,w,lh){var ws=String(t).split(" "),l="",yy=py;ws.forEach(function(wd){var tt=l?l+" "+wd:wd;if(x.measureText(tt).width>w&&l){x.fillText(l,px,yy);l=wd;yy+=lh;}else l=tt;});x.fillText(l,px,yy);return yy+lh;}
 function cutT(x,t,w){t=String(t);while(t.length>1&&x.measureText(t).width>w)t=t.slice(0,-1);return t;}
 function dlBlob(b,name){var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},800);}
-var FONT='"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif';
+var FONT_KO='"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif',FONT_EN='"Segoe UI","Helvetica Neue",Arial,"Malgun Gothic",sans-serif',FONT=FONT_KO;
 function hashP(){var o={},h=(location.hash||"").replace(/^#/,"");if(!h)return o;h.split("&").forEach(function(p){var i=p.indexOf("=");if(i>0)o[p.slice(0,i)]=decodeURIComponent(p.slice(i+1));});return o;}
 function loadPop(cb){loadInd("sp_pop_totl",function(d){for(var k in d){var ys=Object.keys(d[k]).sort();POP[k]=d[k][ys[ys.length-1]];}cb();});}
 function isSmall(iso){return POP[iso]!=null&&POP[iso]<1000000;}
@@ -59,7 +64,7 @@ function initPicker(opts){
   document.addEventListener("click",function(e){if(!e.target.closest(".st-find"))sr.style.display="none";});
   return{choose:choose,map:MAP};
 }
-function boot(cb){fetch("/world/index.json").then(function(r){return r.json();}).then(function(j){IDX=j;for(var k in j.countries){NMAP[j.countries[k].ko.replace(/\s/g,"")]=k;}loadPop(cb);});}
+function boot(cb){fetch("/world/index.json?v="+(window.WVER||"")).then(function(r){return r.json();}).then(function(j){IDX=j;for(var k in j.countries){NMAP[j.countries[k].ko.replace(/\s/g,"")]=k;}loadPop(cb);});}
 function setCanvasClass(){var c=g("cv");if(c)c.className="r-"+st.ratio;}
 function ttlOf(def){return(st.ttl&&st.ttl.trim())?st.ttl.trim():def;}
 function subOf(def){return(st.sub&&st.sub.trim())?st.sub.trim():def;}
@@ -71,7 +76,7 @@ function head(x,W,pad,title,sub,vert,dark){
 }
 function foot(x,W,H,pad,I,vert,dark,extra){
   var TX=dark?"#ffffff":"#17324a",SB=dark?"#a9b6c2":"#667";
-  x.fillStyle=SB;x.font="500 "+(vert?23:19)+"px "+FONT;x.textAlign="left";x.fillText("출처: "+srcLong(I)+", GMR 가공"+(extra?" · "+extra:""),pad,H-pad-(vert?40:24));
+  x.fillStyle=SB;x.font="500 "+(vert?23:19)+"px "+FONT;x.textAlign="left";x.fillText(LL("출처: ","Source: ")+srcLong(I)+LL(", GMR 가공",", processed by GMR")+(extra?" · "+extra:""),pad,H-pad-(vert?40:24));
   x.fillStyle=TX;x.font="800 "+(vert?30:25)+"px "+FONT;x.fillText("GMR · globalmarketradar.com/world",pad,H-pad+(vert?4:6));
 }
 `;
@@ -113,6 +118,8 @@ function applyCommon(h){
   if(h.title){st.ttl=h.title;g("ttl").value=h.title;}
   if(h.sub){st.sub=h.sub;g("sub").value=h.sub;}
   if(h.small==="0"){st.noSmall=false;}
+  if(h.lang==="en"){st.lang="en";g("lang").value="en";}
+  setLang();g("lang").onchange=function(){st.lang=this.value;setLang();if(typeof frame==="function")frame();else draw();};
   g("nos").checked=st.noSmall;g("ratio").value=st.ratio;g("theme").value=st.theme;setCanvasClass();
 }
 function prepSeries(d,minC){
@@ -138,11 +145,12 @@ const COMPARE = String.raw`var PAGE="compare",st={id:"",year:"",isos:["410","392
 var SZ={wide:[1600,900],sq:[1080,1080],tall:[1080,1920]};
 function ranks(){var rows=[];for(var k in D){var v=D[k][st.year];if(typeof v!=="number")continue;if(st.noSmall&&isSmall(k)&&st.isos.indexOf(k)<0)continue;rows.push({iso:k,v:v});}rows.sort(function(a,b){return b.v-a.v;});var m={};rows.forEach(function(r,i){r.rank=i+1;m[r.iso]=r;});return{rows:rows,m:m,n:rows.length};}
 function sentence(){
-  var I=PK.map[st.id],R=ranks(),u=uT(I.unit).replace(/^ /,"");
+  var I=PK.map[st.id],R=ranks(),u=st.lang==="en"?unL(I):uT(I.unit).replace(/^ /,"");
   var L=st.isos.map(function(i){return R.m[i];}).filter(Boolean).sort(function(a,b){return b.v-a.v;});
   if(!L.length)return"";
-  var t=L.map(function(r){return nm(r.iso)+" "+fmtN(r.v,I.dec)+(u?" "+u:"")+"(세계 "+r.rank+"위)";}).join(", ");
-  return st.year+"년 "+lblI(I)+" 값은 "+t+" 순입니다. 비교 대상은 "+R.n+"개국입니다. (자료: "+srcN(I)+", GMR 가공)";
+  var t=L.map(function(r){return nm(r.iso)+" "+fmtN(r.v,I.dec)+(u?" "+u:"")+LL("(세계 "+r.rank+"위)"," (#"+r.rank+" of "+R.n+")");}).join(", ");
+  if(st.lang==="en")return st.year+" "+lblC(I)+": "+t+". Compared across "+R.n+" countries. (Source: "+srcN(I)+", processed by GMR)";
+  return st.year+"년 "+lblC(I)+" 값은 "+t+" 순입니다. 비교 대상은 "+R.n+"개국입니다. (자료: "+srcN(I)+", GMR 가공)";
 }
 function draw(){
   var I=PK.map[st.id],cv=g("cv"),W=SZ[st.ratio][0],H=SZ[st.ratio][1],dark=st.theme==="dark",vert=st.ratio==="tall",sq=st.ratio==="sq";
@@ -150,7 +158,7 @@ function draw(){
   var BG=dark?"#0f1c28":"#ffffff",TX=dark?"#ffffff":"#17324a",SB=dark?"#a9b6c2":"#556",BAR=dark?"#5b9bff":"#3c6fd1",KR="#f2b705",TRK=dark?"#1b2d3d":"#eef2f6";
   x.fillStyle=BG;x.fillRect(0,0,W,H);x.textBaseline="alphabetic";
   var pad=vert?64:60;
-  var yy=head(x,W,pad,ttlOf(lblI(I)),subOf(st.year+"년"+(I.unit?" · 단위 "+I.unit:"")),vert,dark);
+  var yy=head(x,W,pad,ttlOf(lblC(I)),subOf(st.year+LL("년","")+(unL(I)?LL(" · 단위 "," · Unit: ")+unL(I):"")),vert,dark);
   var R=ranks(),L=st.isos.map(function(i){return{iso:i,r:R.m[i]};});
   L.sort(function(a,b){return(b.r?b.r.v:-Infinity)-(a.r?a.r.v:-Infinity);});
   var top=yy+(vert?24:10),bot=H-pad-(vert?110:90),n=Math.max(1,L.length),rh=Math.min((bot-top)/n,vert?190:sq?160:150);
@@ -161,16 +169,16 @@ function draw(){
     var ry=top+i*rh,bh=rh*0.5,by=ry+(rh-bh)/2,kor=a.iso==="410";
     drawFlag(x,a.iso,pad,by+bh/2-flagW*0.375,flagW,draw);
     x.fillStyle=kor?KR:TX;x.font="800 "+(vert?40:sq?36:34)+"px "+FONT;x.textAlign="left";x.fillText(cutT(x,nm(a.iso),nameW-10),nameX,by+bh*0.55);
-    if(a.r){x.fillStyle=SB;x.font="600 "+(vert?25:22)+"px "+FONT;x.fillText("세계 "+a.r.rank+"위 / "+R.n+"개국",nameX,by+bh*0.55+(vert?38:32));}
+    if(a.r){x.fillStyle=SB;x.font="600 "+(vert?25:22)+"px "+FONT;x.fillText(LL("세계 "+a.r.rank+"위 / "+R.n+"개국","World #"+a.r.rank+" of "+R.n),nameX,by+bh*0.55+(vert?38:32));}
     x.fillStyle=TRK;rr(x,bx,by,bw,bh,8);x.fill();
     if(a.r){var w=Math.max(8,Math.abs(a.r.v)/span*bw);x.fillStyle=kor?KR:BAR;rr(x,bx,by,w,bh,8);x.fill();
       x.fillStyle=TX;x.font="800 "+(vert?42:sq?38:36)+"px "+FONT;x.textAlign="right";x.fillText(fmtN(a.r.v,I.dec),W-pad,by+bh*0.68);x.textAlign="left";}
-    else{x.fillStyle=SB;x.font="600 "+(vert?30:26)+"px "+FONT;x.textAlign="right";x.fillText("자료 없음",W-pad,by+bh*0.68);x.textAlign="left";}
+    else{x.fillStyle=SB;x.font="600 "+(vert?30:26)+"px "+FONT;x.textAlign="right";x.fillText(LL("자료 없음","No data"),W-pad,by+bh*0.68);x.textAlign="left";}
   });
-  foot(x,W,H,pad,I,vert,dark,R.n+"개국"+(st.noSmall?"(인구 100만 명 이상)":""));
+  foot(x,W,H,pad,I,vert,dark,R.n+LL("개국"," countries")+(st.noSmall?LL("(인구 100만 명 이상)"," (population 1M+)"):""));
   g("tx").textContent=sentence();
 }
-function renderChips(){g("chips").innerHTML=st.isos.map(function(i){return'<span class="cr-chip">'+nm(i)+' <button type="button" data-x="'+i+'" aria-label="빼기">✕</button></span>';}).join("")||'<span style="color:#778;font-size:13px">나라를 추가해 주세요</span>';}
+function renderChips(){g("chips").innerHTML=st.isos.map(function(i){return'<span class="cr-chip">'+IDX.countries[i].ko+' <button type="button" data-x="'+i+'" aria-label="빼기">✕</button></span>';}).join("")||'<span style="color:#778;font-size:13px">나라를 추가해 주세요</span>';}
 function redraw(){preloadFlags(st.isos,draw);}
 function setInd(id,yr){
   st.id=id;loadInd(id,function(d){D=d;var ys=yearsOf(d).filter(function(y){return y<=String(new Date().getFullYear());});st.year=(yr&&ys.indexOf(yr)>=0)?yr:defYear(d,ys);
@@ -182,7 +190,7 @@ boot(function(){
   var P=initPicker({onPick:function(id){setInd(id);}});PK=P;
   var h=hashP();
   if(h.isos){var l=h.isos.split(",").filter(function(i){return IDX.countries[i];}).slice(0,8);if(l.length)st.isos=l;}
-  if(h.ratio&&{wide:1,sq:1,tall:1}[h.ratio])st.ratio=h.ratio;if(h.theme==="dark")st.theme="dark";if(h.title)st.ttl=h.title;if(h.sub)st.sub=h.sub;if(h.small==="0")st.noSmall=false;
+  if(h.ratio&&{wide:1,sq:1,tall:1}[h.ratio])st.ratio=h.ratio;if(h.theme==="dark")st.theme="dark";if(h.title)st.ttl=h.title;if(h.sub)st.sub=h.sub;if(h.small==="0")st.noSmall=false;if(h.lang==="en")st.lang="en";setLang();g("lang").value=st.lang||"ko";g("lang").onchange=function(){st.lang=this.value;setLang();draw();};
   g("ratio").value=st.ratio;g("theme").value=st.theme;g("ttl").value=st.ttl;g("sub").value=st.sub;g("nos").checked=st.noSmall;setCanvasClass();
   renderChips();
   g("cin").oninput=function(){var i=findC(this.value);if(i){addC(i);this.value="";}};
@@ -199,13 +207,16 @@ boot(function(){
   if(!P.choose(h.ind||"hdi"))P.choose("hdi");
 });
 `;
-const RACE = String.raw`var PAGE="race",st={id:"",N:10,ratio:"tall",theme:"dark",sec:0.8,noSmall:true,ttl:"",sub:""},YS=[],SER={},RAW={},POS={},SMAX=0,PK=null;
+const RACE = String.raw`var PAGE="race",st={id:"",N:10,mode:"top",isos:[],ratio:"tall",theme:"dark",sec:0.8,noSmall:true,ttl:"",sub:""},YS=[],SER={},RAW={},POS={},SMAX=0,PK=null;
 var SZ={wide:[1600,900],sq:[1080,1080],tall:[1080,1920]};
 var PAL=["#4e79a7","#59a14f","#e15759","#76b7b2","#b07aa1","#ff9da7","#9c755f","#86bc5c","#5b8def","#d37295"];
 function colOf(iso){return iso==="410"?"#f2b705":PAL[Number(iso)%PAL.length];}
 function resetState(){POS={};SMAX=0;}
 function skip(iso){return st.noSmall&&isSmall(iso);}
+function pickM(){return st.mode==="pick";}
+function effN(){return pickM()?Math.max(2,st.isos.length):st.N;}
 function warm(cb){
+  if(pickM()){preloadFlags(st.isos.slice(),cb);return;}
   var set={};for(var yi=0;yi<YS.length;yi++){var rows=[];for(var k in SER){if(skip(k))continue;var v=SER[k][yi];if(v!=null)rows.push({k:k,v:v});}rows.sort(function(a,b){return b.v-a.v;});rows.slice(0,st.N).forEach(function(r){set[r.k]=1;});}
   preloadFlags(Object.keys(set),cb);
 }
@@ -213,20 +224,21 @@ function frame(){
   if(!YS.length)return;
   var I=PK.map[st.id],cv=g("cv"),W=SZ[st.ratio][0],H=SZ[st.ratio][1];
   if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;}
-  var x=cv.getContext("2d"),dark=st.theme==="dark",vert=st.ratio==="tall",N=st.N;
+  var x=cv.getContext("2d"),dark=st.theme==="dark",vert=st.ratio==="tall",N=effN(),pm=pickM();
   var BG=dark?"#0f1c28":"#ffffff",TX=dark?"#ffffff":"#17324a",SB=dark?"#a9b6c2":"#556",WM=dark?"#1a2c3c":"#eef2f6";
   x.fillStyle=BG;x.fillRect(0,0,W,H);x.textBaseline="alphabetic";
-  var rows=[];for(var k in SER){if(skip(k))continue;var v=valAt(SER[k],T);if(v!=null)rows.push({iso:k,v:v});}
+  var rows=[],allv=[];for(var k in SER){var v=valAt(SER[k],T);if(v==null)continue;if(!skip(k))allv.push(v);if(pm?st.isos.indexOf(k)>=0:!skip(k))rows.push({iso:k,v:v});}
   rows.sort(function(a,b){return b.v-a.v;});var top=rows.slice(0,N),inTop={};
+  function wrk(v){var c=1;for(var z=0;z<allv.length;z++)if(allv[z]>v)c++;return c;}
   var fresh=Object.keys(POS).length===0;
   top.forEach(function(r,i){inTop[r.iso]=1;if(!POS[r.iso])POS[r.iso]={y:fresh?i:N+1.2,v:r.v};POS[r.iso].ty=i;POS[r.iso].v=r.v;});
   for(var p in POS){if(!inTop[p]){POS[p].ty=N+1.2;}POS[p].y+=(POS[p].ty-POS[p].y)*0.16;if(!inTop[p]&&POS[p].y>N+0.6)delete POS[p];}
   var mx=top.length?top[0].v:1;if(!SMAX)SMAX=mx;SMAX+=(mx-SMAX)*0.12;
   var pad=vert?56:64,yr=YS[Math.min(YS.length-1,Math.round(T))];
   x.fillStyle=WM;x.font="800 "+(vert?300:260)+"px "+FONT;x.textAlign="right";x.fillText(yr,W-pad,H-pad-(vert?150:80));x.textAlign="left";
-  var title=ttlOf(lblI(I)+" 순위"),sub=subOf("값이 큰 상위 "+N+"개국"+(I.unit?" · 단위 "+I.unit:"")+(st.noSmall?" · 인구 100만 명 이상 나라":""));
+  var title=ttlOf(lblC(I)+LL(" 순위"," ranking")),sub=subOf((pm?LL("고른 "+st.isos.length+"개국 비교 · 막대 옆은 세계 순위",st.isos.length+" countries compared · world rank beside each bar"):LL("값이 큰 상위 "+N+"개국","Top "+N+" countries"))+(unL(I)?LL(" · 단위 "," · Unit: ")+unL(I):"")+(st.noSmall&&!pm?LL(" · 인구 100만 명 이상 나라"," · population 1M+ only"):""));
   var yy=head(x,W,pad,title,sub,vert,dark);
-  var area0=yy+(vert?24:12),area1=H-pad-(vert?110:80),rh=(area1-area0)/N;
+  var area0=yy+(vert?24:12),area1=H-pad-(vert?110:80),rh=Math.min((area1-area0)/N,vert?190:120);
   var flagW=vert?60:56,nameX=pad+flagW+16,nameW=vert?250:300,bx=nameX+nameW,valW=vert?210:190,bw=W-pad-valW-bx;
   var list=[];for(var q in POS)list.push(q);list.sort(function(a,b){return POS[a].y-POS[b].y;});
   list.forEach(function(iso){
@@ -234,7 +246,8 @@ function frame(){
     x.fillStyle=colOf(iso);rr(x,bx,by,w,bh,6);x.fill();
     var fw=Math.min(flagW,bh*1.2);drawFlag(x,iso,pad,by+(bh-fw*0.75)/2,fw,frame);
     x.fillStyle=kor?"#f2b705":TX;x.font="800 "+Math.min(vert?38:32,Math.floor(bh*0.5))+"px "+FONT;x.textAlign="left";x.fillText(cutT(x,nm(iso),nameW-8),nameX,by+bh*0.66);
-    x.fillStyle=TX;x.fillText(fmtN(o.v,I.dec),bx+w+14,by+bh*0.66);
+    x.fillStyle=TX;var vt=fmtN(o.v,I.dec);x.fillText(vt,bx+w+14,by+bh*0.66);
+    if(pm){var tw=x.measureText(vt).width;x.fillStyle=SB;x.font="700 "+Math.floor(bh*0.28)+"px "+FONT;x.fillText(LL("세계 "+wrk(o.v)+"위","World #"+wrk(o.v)),bx+w+14,by+bh*0.66+Math.floor(bh*0.3));}
   });
   foot(x,W,H,pad,I,vert,dark);
   g("sl").value=Math.round(T*100);g("yl").textContent=yr+"년";
@@ -252,6 +265,17 @@ boot(function(){
   var h=hashP();applyCommon(h);
   if(h.top&&{8:1,10:1,12:1,15:1}[h.top]){st.N=Number(h.top);}g("top").value=String(st.N);
   g("top").onchange=function(){st.N=Number(this.value);resetState();warm(frame);};
+  g("dl").innerHTML=Object.keys(IDX.countries).map(function(k){return'<option value="'+IDX.countries[k].ko+'"></option>';}).join("");
+  function renderChips(){g("chips").innerHTML=st.isos.map(function(i){return'<span class="cr-chip">'+IDX.countries[i].ko+' <button type="button" data-x="'+i+'" aria-label="빼기">✕</button></span>';}).join("")||'<span style="color:#778;font-size:13px">나라를 추가해 주세요</span>';}
+  function refresh(){resetState();warm(frame);}
+  function showMode(){g("topbox").style.display=pickM()?"none":"block";g("pickbox").style.display=pickM()?"block":"none";g("mode").value=st.mode;}
+  if(h.isos){st.isos=h.isos.split(",").filter(function(i){return IDX.countries[i];}).slice(0,10);if(st.isos.length>=2)st.mode="pick";}
+  if(!st.isos.length)st.isos=["410","392","156","840","276"];
+  g("mode").onchange=function(){st.mode=this.value;showMode();refresh();};
+  g("cin").oninput=function(){var i=findC(this.value);if(i&&st.isos.indexOf(i)<0){if(st.isos.length>=10){alert("나라는 10개까지 고를 수 있습니다.");this.value="";return;}st.isos.push(i);this.value="";renderChips();refresh();}};
+  g("chips").onclick=function(e){var b=e.target.closest("button[data-x]");if(!b)return;st.isos=st.isos.filter(function(i){return i!==b.getAttribute("data-x");});renderChips();refresh();};
+  g("presets").onclick=function(e){var b=e.target.closest("button[data-p]");if(!b)return;st.isos=b.getAttribute("data-p").split(",");renderChips();refresh();};
+  renderChips();showMode();
   wirePlayer();
   if(!P.choose(h.ind||"ny_gdp_pcap_cd"))P.choose("ny_gdp_pcap_cd");
   if(h.play==="1"){var sb=document.querySelector(".st-bar");if(sb)sb.scrollIntoView();setTimeout(function(){pPlay(true);},800);}
@@ -282,7 +306,7 @@ function frame(){
   x.fillStyle=BG;x.fillRect(0,0,W,H);x.textBaseline="alphabetic";
   var pad=vert?56:64,yi0=Math.min(YS.length-1,Math.round(T));
   var nn=0;st.isos.forEach(function(i){var o=RK[i]&&RK[i][yi0];if(o)nn=o.n;});
-  var yy=head(x,W,pad,ttlOf(lblI(I)+" 순위 변화"),subOf((nn?nn+"개국 중 순위 · ":"")+"위쪽이 높은 순위"+(I.unit?" · 지표 단위 "+I.unit:"")),vert,dark);
+  var yy=head(x,W,pad,ttlOf(lblC(I)+LL(" 순위 변화"," rank over time")),subOf((nn?LL(nn+"개국 중 순위 · ","Rank among "+nn+" countries · "):"")+LL("위쪽이 높은 순위","Higher = better rank")+(unL(I)?LL(" · 지표 단위 "," · Unit: ")+unL(I):"")),vert,dark);
   var ids=st.isos.filter(function(i){return RK[i]&&RK[i].some(Boolean);});
   var mn=999,mx=1;ids.forEach(function(i){RK[i].forEach(function(o){if(o){if(o.r<mn)mn=o.r;if(o.r>mx)mx=o.r;}});});
   mn=Math.max(1,mn-1);mx=mx+1;
@@ -290,7 +314,7 @@ function frame(){
   function X(t){return left+(right-left)*t/(YS.length-1);}function Y(r){return top+(bot-top)*(r-mn)/(mx-mn);}
   var step=mx-mn>40?10:mx-mn>16?5:mx-mn>8?2:1;
   x.font="500 "+(vert?24:20)+"px "+FONT;x.lineWidth=1;
-  for(var r=Math.ceil(mn/step)*step;r<=mx;r+=step){x.strokeStyle=GR;x.beginPath();x.moveTo(left,Y(r));x.lineTo(right,Y(r));x.stroke();x.fillStyle=SB;x.textAlign="right";x.fillText(r+"위",left-12,Y(r)+7);x.textAlign="left";}
+  for(var r=Math.ceil(mn/step)*step;r<=mx;r+=step){x.strokeStyle=GR;x.beginPath();x.moveTo(left,Y(r));x.lineTo(right,Y(r));x.stroke();x.fillStyle=SB;x.textAlign="right";x.fillText(LL(r+"위","#"+r),left-12,Y(r)+7);x.textAlign="left";}
   var ty=Math.max(1,Math.floor(YS.length/6));x.fillStyle=SB;x.textAlign="center";
   for(var yi=0;yi<YS.length;yi+=ty){x.fillText(YS[yi],X(yi),bot+36);}x.textAlign="left";
   var heads=[];
@@ -311,14 +335,14 @@ function frame(){
     var ly=Math.max(h.p.y,prevY+minGap);prevY=ly;var fw=vert?42:34;
     drawFlag(x,h.iso,h.p.x+20,ly-fw*0.375,fw,frame);
     x.fillStyle=h.kor?(dark?"#f2b705":"#a67c00"):TX;x.font="800 "+(vert?31:25)+"px "+FONT;
-    x.fillText(nm(h.iso)+" "+Math.round(h.p.r)+"위",h.p.x+20+fw+10,ly+10);
+    x.fillText(nm(h.iso)+" "+LL(Math.round(h.p.r)+"위","#"+Math.round(h.p.r)),h.p.x+20+fw+10,ly+10);
   });
   var yr=YS[yi0];
   x.fillStyle=TX;x.font="800 "+(vert?120:96)+"px "+FONT;x.textAlign="right";x.fillText(yr,W-pad,vert?H-pad-120:pad+86);x.textAlign="left";
   foot(x,W,H,pad,I,vert,dark);
   g("sl").value=Math.round(T*100);g("yl").textContent=yr+"년";
 }
-function renderChips(){g("chips").innerHTML=st.isos.map(function(i){return'<span class="cr-chip">'+nm(i)+' <button type="button" data-x="'+i+'" aria-label="빼기">✕</button></span>';}).join("")||'<span style="color:#778;font-size:13px">나라를 추가해 주세요</span>';}
+function renderChips(){g("chips").innerHTML=st.isos.map(function(i){return'<span class="cr-chip">'+IDX.countries[i].ko+' <button type="button" data-x="'+i+'" aria-label="빼기">✕</button></span>';}).join("")||'<span style="color:#778;font-size:13px">나라를 추가해 주세요</span>';}
 function warm(cb){preloadFlags(st.isos,cb);}
 function refresh(){if(YS.length){buildRanks();warm(frame);}}
 function onOpt(){if(YS.length){buildRanks();}}
@@ -368,13 +392,13 @@ function frame(){
   var BG=dark?"#0f1c28":"#ffffff",TX=dark?"#ffffff":"#17324a",SB=dark?"#a9b6c2":"#556",SEA=dark?"#16293a":"#eaf1f8";
   x.fillStyle=BG;x.fillRect(0,0,W,H);x.textBaseline="alphabetic";
   var pad=vert?56:60;
-  var yy=head(x,W,pad,ttlOf(lblI(I)),subOf("빨강일수록 값이 높고 파랑일수록 낮음"+(I.unit?" · 단위 "+I.unit:"")),vert,dark);
+  var yy=head(x,W,pad,ttlOf(lblC(I)),subOf(LL("빨강일수록 값이 높고 파랑일수록 낮음","Red = higher value, blue = lower")+(unL(I)?LL(" · 단위 "," · Unit: ")+unL(I):"")),vert,dark);
   var box=(IDX.regions&&IDX.regions[st.region])||[0,0,GEO.w,GEO.h],bw0=box[2]-box[0],bh0=box[3]-box[1],ex=bw0*0.05,ey=bh0*0.05;
   var bx0=box[0]-ex,by0=box[1]-ey;bw0+=2*ex;bh0+=2*ey;
   if(st.region==="world"){bx0=0;by0=0;bw0=GEO.w;bh0=GEO.h;}
-  var aw=wide?1000:W-2*pad,ah=wide?H-yy-pad-110:(vert?(st.region==="world"?560:900):(st.ratio==="sq"?400:300));
-  var sc=Math.min(aw/bw0,ah/bh0),dw=bw0*sc,dh=bh0*sc,ax=pad+(aw-dw)/2,ay=yy+12;
-  x.save();rr(x,ax,ay,dw,dh,10);x.clip();x.fillStyle=SEA;x.fillRect(ax,ay,dw,dh);
+  var aw=wide?1000:(vert?W:W-2*pad),ah=wide?H-yy-pad-110:(vert?(st.region==="world"?640:1000):(st.ratio==="sq"?400:300));
+  var sc=Math.min(aw/bw0,ah/bh0),dw=bw0*sc,dh=bh0*sc,ax=(vert?0:pad)+(aw-dw)/2,ay=yy+12;
+  x.save();rr(x,ax,ay,dw,dh,vert?0:10);x.clip();x.fillStyle=SEA;x.fillRect(ax,ay,dw,dh);
   x.translate(ax-bx0*sc,ay-by0*sc);x.scale(sc,sc);
   var rows=[];
   PATHS.forEach(function(p){
@@ -390,7 +414,7 @@ function frame(){
   var yr=YS[Math.min(YS.length-1,Math.round(T))];
   var px,py,pw;if(wide){px=pad+aw+44;py=ay;pw=W-pad-px;}else{px=pad;py=ly+(vert?40:26);pw=W-2*pad;}
   x.fillStyle=TX;x.font="800 "+(vert?150:120)+"px "+FONT;x.fillText(yr,px,py+(vert?120:96));
-  var ry=py+(vert?190:150);x.font="800 "+(vert?32:27)+"px "+FONT;x.fillStyle=TX;x.fillText("세계 순위 (값이 큰 순서)",px,ry);
+  var ry=py+(vert?190:150);x.font="800 "+(vert?32:27)+"px "+FONT;x.fillStyle=TX;x.fillText(LL("세계 순위 (값이 큰 순서)","World ranking (highest first)"),px,ry);
   var rh=vert?66:50,avail=H-pad-100-(ry+16),nrow=Math.max(3,Math.min(6,Math.floor(avail/rh)-1));
   var list=rows.slice(0,nrow).map(function(r,i){return{r:r,k:i+1};});
   var kk=rows.findIndex(function(r){return r.iso==="410";});if(kk>=nrow)list.push({r:rows[kk],k:kk+1,gap:true});
@@ -403,7 +427,7 @@ function frame(){
     x.textAlign="left";x.fillStyle=TX;var vs=fmtN(q.r.v,I.dec),vw=x.measureText(vs).width;x.fillText(cutT(x,nm(q.r.iso),pw-62-fw-14-vw-20),px+62+fw+12,ry+rh*0.62);
     x.textAlign="right";x.fillText(vs,px+pw,ry+rh*0.62);x.textAlign="left";ry+=rh;
   });
-  foot(x,W,H,pad,I,vert,dark,rows.length+"개국"+(st.noSmall?"(인구 100만 명 이상)":""));
+  foot(x,W,H,pad,I,vert,dark,rows.length+LL("개국"," countries")+(st.noSmall?LL("(인구 100만 명 이상)"," (population 1M+)"):""));
   g("sl").value=Math.round(T*100);g("yl").textContent=yr+"년";
 }
 function warm(cb){var set={"410":1};for(var yi=0;yi<YS.length;yi++){var rows=[];for(var k in SER){if(skip(k))continue;var v=SER[k][yi];if(v!=null)rows.push({k:k,v:v});}rows.sort(function(a,b){return b.v-a.v;});rows.slice(0,7).forEach(function(r){set[r.k]=1;});}preloadFlags(Object.keys(set),cb);}
@@ -416,7 +440,7 @@ function setInd(id){
   });
 }
 boot(function(){
-  fetch("/world/geo.json").then(function(r){return r.json();}).then(function(j){
+  fetch("/world/geo.json?v="+(window.WVER||"")).then(function(r){return r.json();}).then(function(j){
     GEO=j;PATHS=j.countries.map(function(c){return{id:c.id,p:new Path2D(c.d)};});
     var P=initPicker({onPick:setInd,filter:function(i){return i.y1-i.y0>=8;}});PK=P;
     var h=hashP();applyCommon(h);
@@ -429,6 +453,7 @@ boot(function(){
 });
 `;
 
+export const BUILD_VER = String(Date.now());
 export const WORLD_CSS = `<style>
 .hd div{max-width:1680px}
 .cr{max-width:1560px;margin:0 auto;padding:20px 24px 64px}.cr h1{margin:4px 0 6px}
@@ -473,6 +498,7 @@ const FIND = `<div class="st-f"><label>지표 찾기</label><div class="st-find"
 <div class="st-f"><label>분야</label><select id="cat" aria-label="분야"></select></div><div class="st-f"><label>지표</label><select id="ind" aria-label="지표"></select></div>`;
 const TEXTS = `<div class="st-f"><label>제목 (비우면 자동)</label><input id="ttl" type="text" placeholder="직접 쓰면 영상 제목이 됩니다" autocomplete="off"></div><div class="st-f"><label>부제 (비우면 자동)</label><input id="sub" type="text" placeholder="예: 인구 100만 명 이상 나라" autocomplete="off"></div>`;
 const OPTS = `<div class="st-f"><label>화면 비율</label><select id="ratio"><option value="tall">세로 9:16 (쇼츠·릴스)</option><option value="wide">가로 16:9</option><option value="sq">정사각 1:1</option></select></div>
+<div class="st-f"><label>영상 언어</label><select id="lang"><option value="ko">한국어</option><option value="en">English</option></select></div>
 <div class="st-f"><label>배경</label><select id="theme"><option value="light">밝은 배경</option><option value="dark">어두운 배경</option></select></div>`;
 const SMALL = `<div class="st-f"><label class="chk"><input id="nos" type="checkbox" checked>인구 100만 명 미만 나라 빼기</label></div>`;
 const SPEED = `<div class="st-f"><label>재생 속도</label><select id="spd"><option value="0.8">보통</option><option value="1.3">느리게</option><option value="0.5">빠르게</option></select></div>`;
@@ -494,7 +520,7 @@ export function registerWorldCreator(app: Express, h: WorldHelpers) {
       h.send(res, 200, h.layout({ title: `${title} | GMR`, description, canonical: `${h.site}${p}`, body, wide: true }));
     });
   const studio = (on: string, title: string, intro: string, side: string, main: string, js: string) =>
-    `${WORLD_CSS}<div class="cr"><h1>${title}</h1><p class="meta">${intro}</p>${worldTabs(on)}<div class="st"><aside class="st-side">${side}</aside><section>${main}</section></div>${SRC}</div><script>${COMMON}\n${js}</script>`;
+    `${WORLD_CSS}<div class="cr"><h1>${title}</h1><p class="meta">${intro}</p>${worldTabs(on)}<div class="st"><aside class="st-side">${side}</aside><section>${main}</section></div>${SRC}</div><script>window.WVER="${BUILD_VER}";${COMMON}\n${js}</script>`;
   const CHIPS = `<div class="st-f"><label>나라 (이름을 입력해 추가)</label><div id="chips"></div><input id="cin" type="text" list="dl" placeholder="나라 이름 입력" autocomplete="off" aria-label="나라 추가"><datalist id="dl"></datalist></div>`;
 
   page("/world/compare", "나라 비교 카드 만들기", "나라 몇 개를 골라 세계은행·UNDP 지표를 국기와 함께 막대 그래프 이미지로 비교하고 PNG로 저장합니다.",
@@ -504,7 +530,7 @@ export function registerWorldCreator(app: Express, h: WorldHelpers) {
       COMPARE));
   page("/world/race", "순위 경주 만들기", "세계은행·UNDP 지표의 상위 나라가 해마다 어떻게 바뀌는지 국기가 붙은 막대 경주로 보고 영상으로 저장합니다.",
     studio("r", "순위 경주", "지표를 고르면 상위 나라들이 해마다 순위를 바꾸는 막대 경주가 재생됩니다. 영상으로 바로 저장해 쇼츠·릴스에 쓰세요.",
-      `${FIND}<div class="st-f"><label>보여줄 나라 수</label><select id="top"><option value="10">상위 10개국</option><option value="8">상위 8개국</option><option value="12">상위 12개국</option><option value="15">상위 15개국</option></select></div>${TEXTS}${OPTS}${SPEED}${SMALL}`,
+      `${FIND}<div class="st-f"><label>보기 방식</label><select id="mode"><option value="top">상위 나라 순위 경주</option><option value="pick">나라 직접 고르기 (4~8개국 권장)</option></select></div><div id="topbox" class="st-f"><label>보여줄 나라 수</label><select id="top"><option value="10">상위 10개국</option><option value="8">상위 8개국</option><option value="12">상위 12개국</option><option value="15">상위 15개국</option></select></div><div id="pickbox">${CHIPS}<div class="pre" id="presets"><button type="button" data-p="410,392,156,840,276">한·일·중·미·독</button><button type="button" data-p="410,392,156,158,344,702">동아시아 6곳</button><button type="button" data-p="410,156,356,76,643,710">한국과 신흥국</button></div></div>${TEXTS}${OPTS}${SPEED}${SMALL}`,
       `${WARN}<div id="stage">${PLAYBAR}<div class="st-stage"><canvas id="cv" width="1080" height="1920" class="r-tall"></canvas></div>${NOTE_VIDEO}</div>`,
       `${PLAYER}\n${RACE}`));
   page("/world/bump", "순위 변화 선 만들기", "나라 몇 개의 세계 순위가 해마다 어떻게 오르내렸는지 국기가 붙은 선으로 그려 영상으로 저장합니다.",
@@ -514,7 +540,7 @@ export function registerWorldCreator(app: Express, h: WorldHelpers) {
       `${PLAYER}\n${BUMP}`));
   page("/world/motion", "움직이는 세계 지도 만들기", "세계은행·UNDP 지표가 해마다 어떻게 변하는지 세계 지도 색이 움직이는 영상으로 만들어 저장합니다.",
     studio("m", "움직이는 세계 지도", "지표를 고르면 해마다 나라 색이 바뀌는 세계 지도가 재생됩니다. 대륙을 골라 크게 확대할 수 있고, 한국은 검은 테두리로 표시됩니다.",
-      `${FIND}<div class="st-f"><label>지도 범위</label><select id="reg"><option value="world">세계 전체</option><option value="asia">아시아</option><option value="mideast">중동</option><option value="europe">유럽</option><option value="africa">아프리카</option><option value="namerica">북·중미</option><option value="samerica">남미</option><option value="oceania">오세아니아</option></select></div>${TEXTS}${OPTS}${SPEED}${SMALL}`,
+      `${FIND}<div class="st-f"><label>지도 범위</label><select id="reg"><option value="world">세계 전체</option><option value="asia">아시아</option><option value="mideast">중동</option><option value="europe">유럽</option><option value="africa">아프리카</option><option value="namerica">북·중미</option><option value="samerica">남미</option><option value="eurafrica">유라시아·아프리카</option><option value="americas">아메리카 전체</option><option value="oceania">오세아니아</option></select></div>${TEXTS}${OPTS}${SPEED}${SMALL}`,
       `${WARN}<div id="stage">${PLAYBAR}<div class="st-stage"><canvas id="cv" width="1080" height="1920" class="r-tall"></canvas></div>${NOTE_VIDEO}</div>`,
       `${PLAYER}\n${MOTION}`));
 
@@ -557,12 +583,12 @@ export function registerWorldCreator(app: Express, h: WorldHelpers) {
 <h2 class="hub-h">바로 볼 만한 주제 ${TOPICS.length}가지</h2><div class="hub-chips" id="hc">${chips}</div><div class="hub-grid" id="hg">${cards}</div>
 <h2 class="hub-h">직접 만들기</h2><div class="hub-tools"><a href="/world/race"><b>순위 경주</b><span>상위 나라가 해마다 자리를 바꾸는 막대 영상</span></a><a href="/world/bump"><b>순위 변화 선</b><span>고른 나라의 순위가 오르내린 선 영상</span></a><a href="/world/motion"><b>움직이는 지도</b><span>대륙을 골라 색이 바뀌는 지도 영상</span></a><a href="/world/compare"><b>나라 비교 카드</b><span>국기가 붙은 비교 이미지</span></a><a href="/world/map"><b>지도 탐색</b><span>나라를 눌러 보며 기준 나라와 비교</span></a><a href="/world/rank"><b>한국 순위표</b><span>지표 ${idx.indicators.length}개에서 한국의 세계 순위</span></a></div>
 <p class="cr-note">한국 순위는 인구 100만 명 이상 나라끼리 값이 큰 순서로 센 것이며, 지표마다 자료가 충분한 가장 최근 해 기준입니다. 순위가 높다고 늘 좋은 것은 아닙니다(예: 실업률).</p>${SRC}</div>
-<script>(function(){var g=function(i){return document.getElementById(i);},IDX=null;
+<script>window.WVER="${BUILD_VER}";(function(){var g=function(i){return document.getElementById(i);},IDX=null;
 g("hc").addEventListener("click",function(e){var b=e.target.closest("button[data-f]");if(!b)return;var f=b.getAttribute("data-f");[].forEach.call(g("hc").children,function(x){x.classList.toggle("on",x===b);});[].forEach.call(g("hg").children,function(c){var ok=f==="all"||c.getAttribute("data-tag")===f||c.getAttribute("data-pos")===f;c.style.display=ok?"":"none";});});
 var q=g("hq"),s=g("hs");
 function show(){var t=q.value.replace(/\\s/g,"");if(!t||!IDX){s.style.display="none";return;}var r=IDX.indicators.filter(function(i){return(i.tname+i.name).replace(/\\s/g,"").indexOf(t)>=0;}).slice(0,10);
 s.innerHTML=r.map(function(i){var h="#ind="+i.id;return'<div class="it"><b>'+(i.name===i.tname?i.name:i.tname+" · "+i.name)+"</b><small>"+IDX.cats[i.cat]+(i.unit?" · "+i.unit:"")+'</small><span><a href="/world/map'+h+'">지도</a> <a href="/world/race'+h+'&play=1">순위 경주</a> <a href="/world/motion'+h+'&play=1">움직이는 지도</a> <a href="/world/compare'+h+'">비교 카드</a></span></div>';}).join("")||'<div class="it">찾는 지표가 없습니다</div>';s.style.display="block";}
-q.addEventListener("input",function(){if(IDX)return show();fetch("/world/index.json").then(function(r){return r.json();}).then(function(j){IDX=j;show();});});
+q.addEventListener("input",function(){if(IDX)return show();fetch("/world/index.json?v="+(window.WVER||"")).then(function(r){return r.json();}).then(function(j){IDX=j;show();});});
 document.addEventListener("click",function(e){if(!e.target.closest(".hub-search"))s.style.display="none";});})();</script>`;
     return hubHtml;
   };
