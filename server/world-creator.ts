@@ -30,7 +30,23 @@ function dlBlob(b,name){var a=document.createElement("a");a.href=URL.createObjec
 var FONT_KO='"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif',FONT_EN='"Segoe UI","Helvetica Neue",Arial,"Malgun Gothic",sans-serif',FONT=FONT_KO;
 function hashP(){var o={},h=(location.hash||"").replace(/^#/,"");if(!h)return o;h.split("&").forEach(function(p){var i=p.indexOf("=");if(i>0)o[p.slice(0,i)]=decodeURIComponent(p.slice(i+1));});return o;}
 function loadPop(cb){loadInd("sp_pop_totl",function(d){for(var k in d){var ys=Object.keys(d[k]).sort();POP[k]=d[k][ys[ys.length-1]];}cb();});}
-function isSmall(iso){return POP[iso]!=null&&POP[iso]<1000000;}
+var MINP=1000000,MINA=0,AREA={},AREAOK=false;
+function isSmall(iso){return(MINP>0&&POP[iso]!=null&&POP[iso]<MINP)||(MINA>0&&AREA[iso]!=null&&AREA[iso]<MINA);}
+function loadArea(cb){if(AREAOK)return cb();loadInd("ag_lnd_totl_k2",function(d){for(var k in d){var ys=Object.keys(d[k]).sort();AREA[k]=d[k][ys[ys.length-1]];}AREAOK=true;cb();});}
+function fl(){var a=[],P={1000000:["100만 명","1M"],5000000:["500만 명","5M"],10000000:["1,000만 명","10M"],50000000:["5,000만 명","50M"],100000000:["1억 명","100M"]},A={10000:["1만㎢","10,000"],100000:["10만㎢","100,000"],500000:["50만㎢","500,000"],1000000:["100만㎢","1,000,000"]};
+  if(MINP>0&&P[MINP])a.push(LL("인구 "+P[MINP][0]+" 이상","population "+P[MINP][1]+"+"));
+  if(MINA>0&&A[MINA])a.push(LL("면적 "+A[MINA][0]+" 이상","area "+A[MINA][1]+" km²+"));
+  return a.join(" · ");}
+function readFilt(cb){MINP=Number(g("minpop").value);MINA=Number(g("minarea").value);st.noSmall=MINP>0||MINA>0;if(MINA>0&&!AREAOK)loadArea(cb);else cb();}
+function initFilt(h){
+  if(h.minpop!=null&&/^\d+$/.test(h.minpop))MINP=Number(h.minpop);if(h.small==="0")MINP=0;
+  if(h.minarea!=null&&/^\d+$/.test(h.minarea))MINA=Number(h.minarea);
+  st.noSmall=MINP>0||MINA>0;g("minpop").value=String(MINP);g("minarea").value=String(MINA);
+  if(g("minpop").value!==String(MINP)){MINP=1000000;g("minpop").value="1000000";}
+  if(g("minarea").value!==String(MINA)){MINA=0;g("minarea").value="0";}
+  st.noSmall=MINP>0||MINA>0;
+  if(MINA>0)loadArea(function(){if(typeof frame==="function"&&window.YS&&YS.length){resetState();frame();}else if(typeof draw==="function"&&window.D){draw();}});
+}
 function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.lineTo(a+w-r,b);x.quadraticCurveTo(a+w,b,a+w,b+r);x.lineTo(a+w,b+h-r);x.quadraticCurveTo(a+w,b+h,a+w-r,b+h);x.lineTo(a+r,b+h);x.quadraticCurveTo(a,b+h,a,b+h-r);x.lineTo(a,b+r);x.quadraticCurveTo(a,b,a+r,b);x.closePath();}
 function flagO(iso,cb){var c=IDX.countries[iso];if(!c||!c.a2)return null;var o=FL[c.a2];if(!o){o=FL[c.a2]={im:new Image(),ok:false};o.im.onload=function(){o.ok=true;if(cb)cb();};o.im.src="/world/flag/"+c.a2+".svg";}return o;}
 function drawFlag(x,iso,px,py,w,redraw){
@@ -74,16 +90,20 @@ function head(x,W,pad,title,sub,vert,dark){
   x.fillStyle=SB;x.font="600 "+(vert?30:25)+"px "+FONT;y=wrapT(x,sub,pad,y,W-2*pad,vert?38:32);
   return y;
 }
+function SF(H,vert){return vert?Math.round(H*0.15):0;}
 function foot(x,W,H,pad,I,vert,dark,extra){
+  var off=SF(H,vert);
   var TX=dark?"#ffffff":"#17324a",SB=dark?"#a9b6c2":"#667";
-  x.fillStyle=SB;x.font="500 "+(vert?23:19)+"px "+FONT;x.textAlign="left";x.fillText(LL("출처: ","Source: ")+srcLong(I)+LL(", GMR 가공",", processed by GMR")+(extra?" · "+extra:""),pad,H-pad-(vert?40:24));
-  x.fillStyle=TX;x.font="800 "+(vert?30:25)+"px "+FONT;x.fillText("GMR · globalmarketradar.com/world",pad,H-pad+(vert?4:6));
+  x.fillStyle=SB;x.font="500 "+(vert?23:19)+"px "+FONT;x.textAlign="left";x.fillText(LL("출처: ","Source: ")+srcLong(I)+LL(", GMR 가공",", processed by GMR")+(extra?" · "+extra:""),pad,H-pad-off-(vert?40:24));
+  x.fillStyle=TX;x.font="800 "+(vert?30:25)+"px "+FONT;x.fillText("GMR · globalmarketradar.com/world",pad,H-pad-off+(vert?4:6));
 }
 `;
 const PLAYER = String.raw`var T=0,playing=false,last=0,rec=null;
+function fmtT(v){v=Math.max(0,Math.round(v));return Math.floor(v/60)+":"+("0"+v%60).slice(-2);}
+function tmTxt(){var d=g("dur");if(!d||!YS.length)return;var tot=(YS.length-1)*st.sec+1.4;d.textContent=fmtT(Math.min(T*st.sec,tot))+" / "+fmtT(tot)+" (영상 길이)";}
 function pTick(ts){
   if(!playing)return;
-  var dt=last?(ts-last)/1000:0;last=ts;T+=dt/st.sec;
+  var dt=last?(ts-last)/1000:0;last=ts;T+=dt/st.sec;tmTxt();
   if(T>=YS.length-1){T=YS.length-1;frame();playing=false;g("play").textContent="▶ 다시 재생";if(AUD){try{var gp=AUD.gn.gain,t0=AUD.ctx.currentTime;gp.cancelScheduledValues(t0);gp.setValueAtTime(gp.value,t0);gp.linearRampToValueAtTime(0.0001,t0+1.2);}catch(e){}}if(rec)setTimeout(finishRec,1400);return;}
   frame();requestAnimationFrame(pTick);
 }
@@ -131,14 +151,14 @@ function startRec(){
 }
 function wirePlayer(){
   g("play").onclick=function(){if(playing)pPause();else pPlay(false);};
-  g("rst").onclick=function(){pPause();T=0;resetState();frame();};
-  g("sl").oninput=function(){pPause();T=this.value/100;resetState();frame();};
+  g("rst").onclick=function(){pPause();T=0;resetState();frame();tmTxt();};
+  g("sl").oninput=function(){pPause();T=this.value/100;resetState();frame();tmTxt();};
   g("ratio").onchange=function(){st.ratio=this.value;setCanvasClass();frame();};
   g("theme").onchange=function(){st.theme=this.value;frame();};
-  g("spd").onchange=function(){st.sec=Number(this.value);};
+  g("spd").onchange=function(){st.sec=Number(this.value);tmTxt();};
   g("ttl").oninput=function(){st.ttl=this.value;frame();};
   g("sub").oninput=function(){st.sub=this.value;frame();};
-  g("nos").onchange=function(){st.noSmall=this.checked;resetState();if(window.onOpt)onOpt();frame();};
+  function applyFilt(){readFilt(function(){resetState();if(window.onOpt)onOpt();frame();});}g("minpop").onchange=applyFilt;g("minarea").onchange=applyFilt;
   g("rec").onclick=startRec;wireMusic();
   g("save").onclick=function(){g("cv").toBlob(function(b){dlBlob(b,"gmr-"+PAGE+"-"+st.id+"-"+YS[Math.min(YS.length-1,Math.round(T))]+".png");});};
 }
@@ -147,10 +167,9 @@ function applyCommon(h){
   if(h.theme&&{light:1,dark:1}[h.theme]){st.theme=h.theme;g("theme").value=h.theme;}
   if(h.title){st.ttl=h.title;g("ttl").value=h.title;}
   if(h.sub){st.sub=h.sub;g("sub").value=h.sub;}
-  if(h.small==="0"){st.noSmall=false;}
   if(h.lang==="en"){st.lang="en";g("lang").value="en";}
   setLang();g("lang").onchange=function(){st.lang=this.value;setLang();if(typeof frame==="function")frame();else draw();};
-  g("nos").checked=st.noSmall;g("ratio").value=st.ratio;g("theme").value=st.theme;setCanvasClass();
+  initFilt(h);g("ratio").value=st.ratio;g("theme").value=st.theme;setCanvasClass();
 }
 function prepSeries(d,minC){
   var cy=String(new Date().getFullYear()),cnt={};
@@ -167,7 +186,7 @@ function prepSeries(d,minC){
     var i2=f;while(i2<l){var j=i2+1;while(arr[j]==null)j++;if(j>i2+1){for(var q=i2+1;q<j;q++)arr[q]=arr[i2]+(arr[j]-arr[i2])*(q-i2)/(j-i2);}i2=j;}
     SER[k]=arr;
   }
-  return true;
+  setTimeout(tmTxt,0);return true;
 }
 function valAt(s,t){var i=Math.floor(t),f=t-i,a=s[i],b=i+1<s.length?s[i+1]:null;if(a==null&&b==null)return null;if(a==null)return f>0.5?b:null;if(b==null)return f<0.5||i+1>=s.length?a:null;return a+(b-a)*f;}
 `;
@@ -205,7 +224,7 @@ function draw(){
       x.fillStyle=TX;x.font="800 "+(vert?42:sq?38:36)+"px "+FONT;x.textAlign="right";x.fillText(fmtN(a.r.v,I.dec),W-pad,by+bh*0.68);x.textAlign="left";}
     else{x.fillStyle=SB;x.font="600 "+(vert?30:26)+"px "+FONT;x.textAlign="right";x.fillText(LL("자료 없음","No data"),W-pad,by+bh*0.68);x.textAlign="left";}
   });
-  foot(x,W,H,pad,I,vert,dark,R.n+LL("개국"," countries")+(st.noSmall?LL("(인구 100만 명 이상)"," (population 1M+)"):""));
+  foot(x,W,H,pad,I,vert,dark,R.n+LL("개국"," countries")+(st.noSmall?" ("+fl()+")":""));
   g("tx").textContent=sentence();
 }
 function renderChips(){g("chips").innerHTML=st.isos.map(function(i){return'<span class="cr-chip">'+IDX.countries[i].ko+' <button type="button" data-x="'+i+'" aria-label="빼기">✕</button></span>';}).join("")||'<span style="color:#778;font-size:13px">나라를 추가해 주세요</span>';}
@@ -220,8 +239,8 @@ boot(function(){
   var P=initPicker({onPick:function(id){setInd(id);}});PK=P;
   var h=hashP();
   if(h.isos){var l=h.isos.split(",").filter(function(i){return IDX.countries[i];}).slice(0,8);if(l.length)st.isos=l;}
-  if(h.ratio&&{wide:1,sq:1,tall:1}[h.ratio])st.ratio=h.ratio;if(h.theme==="dark")st.theme="dark";if(h.title)st.ttl=h.title;if(h.sub)st.sub=h.sub;if(h.small==="0")st.noSmall=false;if(h.lang==="en")st.lang="en";setLang();g("lang").value=st.lang||"ko";g("lang").onchange=function(){st.lang=this.value;setLang();draw();};
-  g("ratio").value=st.ratio;g("theme").value=st.theme;g("ttl").value=st.ttl;g("sub").value=st.sub;g("nos").checked=st.noSmall;setCanvasClass();
+  if(h.ratio&&{wide:1,sq:1,tall:1}[h.ratio])st.ratio=h.ratio;if(h.theme==="dark")st.theme="dark";if(h.title)st.ttl=h.title;if(h.sub)st.sub=h.sub;if(h.lang==="en")st.lang="en";setLang();g("lang").value=st.lang||"ko";g("lang").onchange=function(){st.lang=this.value;setLang();draw();};
+  g("ratio").value=st.ratio;g("theme").value=st.theme;g("ttl").value=st.ttl;g("sub").value=st.sub;initFilt(h);setCanvasClass();
   renderChips();
   g("cin").oninput=function(){var i=findC(this.value);if(i){addC(i);this.value="";}};
   g("chips").onclick=function(e){var b=e.target.closest("button[data-x]");if(!b)return;st.isos=st.isos.filter(function(i){return i!==b.getAttribute("data-x");});renderChips();redraw();};
@@ -229,7 +248,7 @@ boot(function(){
   g("ratio").onchange=function(){st.ratio=this.value;setCanvasClass();draw();};
   g("theme").onchange=function(){st.theme=this.value;draw();};
   g("ttl").oninput=function(){st.ttl=this.value;draw();};g("sub").oninput=function(){st.sub=this.value;draw();};
-  g("nos").onchange=function(){st.noSmall=this.checked;draw();};
+  g("minpop").onchange=function(){readFilt(draw);};g("minarea").onchange=function(){readFilt(draw);};
   g("presets").onclick=function(e){var b=e.target.closest("button[data-p]");if(!b)return;st.isos=b.getAttribute("data-p").split(",");renderChips();redraw();};
   g("save").onclick=function(){g("cv").toBlob(function(b){dlBlob(b,"gmr-compare-"+st.id+"-"+st.year+".png");});};
   g("copy").onclick=function(){var t=sentence(),btn=this;function done(){var o=btn.textContent;btn.textContent="복사됨 ✓";setTimeout(function(){btn.textContent=o;},1600);}
@@ -265,10 +284,10 @@ function frame(){
   for(var p in POS){if(!inTop[p]){POS[p].ty=N+1.2;}POS[p].y+=(POS[p].ty-POS[p].y)*0.16;if(!inTop[p]&&POS[p].y>N+0.6)delete POS[p];}
   var mx=top.length?top[0].v:1;if(!SMAX)SMAX=mx;SMAX+=(mx-SMAX)*0.12;
   var pad=vert?56:64,yr=YS[Math.min(YS.length-1,Math.round(T))];
-  x.fillStyle=WM;x.font="800 "+(vert?300:260)+"px "+FONT;x.textAlign="right";x.fillText(yr,W-pad,H-pad-(vert?150:80));x.textAlign="left";
-  var title=ttlOf(lblC(I)+LL(" 순위"," ranking")),sub=subOf((pm?LL("고른 "+st.isos.length+"개국 비교 · 막대 옆은 세계 순위",st.isos.length+" countries compared · world rank beside each bar"):LL("값이 큰 상위 "+N+"개국","Top "+N+" countries"))+(unL(I)?LL(" · 단위 "," · Unit: ")+unL(I):"")+(st.noSmall&&!pm?LL(" · 인구 100만 명 이상 나라"," · population 1M+ only"):""));
+  if(!vert){x.fillStyle=WM;x.font="800 260px "+FONT;x.textAlign="right";x.fillText(yr,W-pad,H-pad-80);x.textAlign="left";}
+  var title=ttlOf(lblC(I)+LL(" 순위"," ranking")),sub=subOf((pm?LL("고른 "+st.isos.length+"개국 비교 · 막대 옆은 세계 순위",st.isos.length+" countries compared · world rank beside each bar"):LL("값이 큰 상위 "+N+"개국","Top "+N+" countries"))+(unL(I)?LL(" · 단위 "," · Unit: ")+unL(I):"")+(st.noSmall&&!pm?" · "+fl():""));
   var yy=head(x,W,pad,title,sub,vert,dark);
-  var area0=yy+(vert?24:12),area1=H-pad-(vert?110:80),rh=Math.min((area1-area0)/N,vert?190:120);
+  var area0=yy+(vert?24:12),area1=vert?H-pad-SF(H,true)-225:H-pad-80,rh=Math.min((area1-area0)/N,vert?190:120);
   var flagW=vert?60:56,nameX=pad+flagW+16,nameW=vert?250:300,bx=nameX+nameW,valW=vert?210:190,bw=W-pad-valW-bx;
   var list=[];for(var q in POS)list.push(q);list.sort(function(a,b){return POS[a].y-POS[b].y;});
   list.forEach(function(iso){
@@ -279,6 +298,18 @@ function frame(){
     x.fillStyle=TX;var vt=fmtN(o.v,I.dec);x.fillText(vt,bx+w+14,by+bh*0.66);
     if(pm){var tw=x.measureText(vt).width;x.fillStyle=SB;x.font="700 "+Math.floor(bh*0.28)+"px "+FONT;x.fillText(LL("세계 "+wrk(o.v)+"위","World #"+wrk(o.v)),bx+w+14,by+bh*0.66+Math.floor(bh*0.3));}
   });
+  if(vert){
+    var ry0=area1+16;
+    x.fillStyle=TX;x.font="800 130px "+FONT;x.textAlign="right";x.fillText(yr,W-pad,ry0+120);x.textAlign="left";
+    var kv=SER["410"]?valAt(SER["410"],T):null;
+    if(kv!=null){
+      var bw2=W-2*pad-330,bh2=112,krk=wrk(kv);
+      x.fillStyle=dark?"#1a2c3c":"#eef2f6";rr(x,pad,ry0,bw2,bh2,14);x.fill();x.strokeStyle="#f2b705";x.lineWidth=3;rr(x,pad,ry0,bw2,bh2,14);x.stroke();
+      drawFlag(x,"410",pad+18,ry0+(bh2-54)/2,72,frame);
+      x.fillStyle="#f2b705";x.font="800 36px "+FONT;x.fillText(cutT(x,LL(nm("410")+" "+krk+"위",nm("410")+" #"+krk),bw2-130),pad+108,ry0+48);
+      x.fillStyle=TX;x.font="700 30px "+FONT;x.fillText(fmtN(kv,I.dec),pad+108,ry0+90);
+    }
+  }
   foot(x,W,H,pad,I,vert,dark);
   g("sl").value=Math.round(T*100);g("yl").textContent=yr+"년";
 }
@@ -340,7 +371,7 @@ function frame(){
   var ids=st.isos.filter(function(i){return RK[i]&&RK[i].some(Boolean);});
   var mn=999,mx=1;ids.forEach(function(i){RK[i].forEach(function(o){if(o){if(o.r<mn)mn=o.r;if(o.r>mx)mx=o.r;}});});
   mn=Math.max(1,mn-1);mx=mx+1;
-  var left=pad+(vert?70:80),right=W-pad-(vert?330:380),top=yy+(vert?50:34),bot=H-pad-(vert?270:150);
+  var left=pad+(vert?70:80),right=W-pad-(vert?330:380),top=yy+(vert?50:34),bot=H-pad-(vert?270+SF(H,true):150);
   function X(t){return left+(right-left)*t/(YS.length-1);}function Y(r){return top+(bot-top)*(r-mn)/(mx-mn);}
   var step=mx-mn>40?10:mx-mn>16?5:mx-mn>8?2:1;
   x.font="500 "+(vert?24:20)+"px "+FONT;x.lineWidth=1;
@@ -368,7 +399,7 @@ function frame(){
     x.fillText(nm(h.iso)+" "+LL(Math.round(h.p.r)+"위","#"+Math.round(h.p.r)),h.p.x+20+fw+10,ly+10);
   });
   var yr=YS[yi0];
-  x.fillStyle=TX;x.font="800 "+(vert?120:96)+"px "+FONT;x.textAlign="right";x.fillText(yr,W-pad,vert?H-pad-120:pad+86);x.textAlign="left";
+  x.fillStyle=TX;x.font="800 "+(vert?120:96)+"px "+FONT;x.textAlign="right";x.fillText(yr,W-pad,vert?H-pad-120-SF(H,true):pad+86);x.textAlign="left";
   foot(x,W,H,pad,I,vert,dark);
   g("sl").value=Math.round(T*100);g("yl").textContent=yr+"년";
 }
@@ -426,7 +457,7 @@ function frame(){
   var box=(IDX.regions&&IDX.regions[st.region])||[0,0,GEO.w,GEO.h],bw0=box[2]-box[0],bh0=box[3]-box[1],ex=bw0*0.05,ey=bh0*0.05;
   var bx0=box[0]-ex,by0=box[1]-ey;bw0+=2*ex;bh0+=2*ey;
   if(st.region==="world"){bx0=0;by0=0;bw0=GEO.w;bh0=GEO.h;}
-  var aw=wide?1000:(vert?W:W-2*pad),ah=wide?H-yy-pad-110:(vert?(st.region==="world"?640:1000):(st.ratio==="sq"?400:300));
+  var aw=wide?1000:(vert?W:W-2*pad),ah=wide?H-yy-pad-110:(vert?(st.region==="world"?560:660):(st.ratio==="sq"?400:300));
   var sc=Math.min(aw/bw0,ah/bh0),dw=bw0*sc,dh=bh0*sc,ax=(vert?0:pad)+(aw-dw)/2,ay=yy+12;
   x.save();rr(x,ax,ay,dw,dh,vert?0:10);x.clip();x.fillStyle=SEA;x.fillRect(ax,ay,dw,dh);
   x.translate(ax-bx0*sc,ay-by0*sc);x.scale(sc,sc);
@@ -443,9 +474,9 @@ function frame(){
     x.fillStyle=VCOL[i];x.fillRect(lx,ly-15,24,14);x.fillStyle=SB;x.fillText(t,lx+32,ly);lx+=tw+12;}
   var yr=YS[Math.min(YS.length-1,Math.round(T))];
   var px,py,pw;if(wide){px=pad+aw+44;py=ay;pw=W-pad-px;}else{px=pad;py=ly+(vert?40:26);pw=W-2*pad;}
-  x.fillStyle=TX;x.font="800 "+(vert?150:120)+"px "+FONT;x.fillText(yr,px,py+(vert?120:96));
-  var ry=py+(vert?190:150);x.font="800 "+(vert?32:27)+"px "+FONT;x.fillStyle=TX;x.fillText(LL("세계 순위 (값이 큰 순서)","World ranking (highest first)"),px,ry);
-  var rh=vert?66:50,avail=H-pad-100-(ry+16),nrow=Math.max(3,Math.min(6,Math.floor(avail/rh)-1));
+  x.fillStyle=TX;x.font="800 "+(vert?112:120)+"px "+FONT;x.fillText(yr,px,py+96);
+  var ry=py+(vert?140:150);x.font="800 "+(vert?32:27)+"px "+FONT;x.fillStyle=TX;x.fillText(LL("세계 순위 (값이 큰 순서)","World ranking (highest first)"),px,ry);
+  var rh=vert?58:50,avail=H-pad-SF(H,vert)-(vert?70:100)-(ry+16),nrow=Math.max(2,Math.min(6,Math.floor(avail/rh-1.6)));
   var list=rows.slice(0,nrow).map(function(r,i){return{r:r,k:i+1};});
   var kk=rows.findIndex(function(r){return r.iso==="410";});if(kk>=nrow)list.push({r:rows[kk],k:kk+1,gap:true});
   ry+=16;
@@ -457,7 +488,7 @@ function frame(){
     x.textAlign="left";x.fillStyle=TX;var vs=fmtN(q.r.v,I.dec),vw=x.measureText(vs).width;x.fillText(cutT(x,nm(q.r.iso),pw-62-fw-14-vw-20),px+62+fw+12,ry+rh*0.62);
     x.textAlign="right";x.fillText(vs,px+pw,ry+rh*0.62);x.textAlign="left";ry+=rh;
   });
-  foot(x,W,H,pad,I,vert,dark,rows.length+LL("개국"," countries")+(st.noSmall?LL("(인구 100만 명 이상)"," (population 1M+)"):""));
+  foot(x,W,H,pad,I,vert,dark,rows.length+LL("개국"," countries")+(st.noSmall?" ("+fl()+")":""));
   g("sl").value=Math.round(T*100);g("yl").textContent=yr+"년";
 }
 function warm(cb){var set={"410":1};for(var yi=0;yi<YS.length;yi++){var rows=[];for(var k in SER){if(skip(k))continue;var v=SER[k][yi];if(v!=null)rows.push({k:k,v:v});}rows.sort(function(a,b){return b.v-a.v;});rows.slice(0,7).forEach(function(r){set[r.k]=1;});}preloadFlags(Object.keys(set),cb);}
@@ -505,7 +536,7 @@ export const WORLD_CSS = `<style>
 .cr-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 5px 5px 11px;border-radius:99px;background:#eef3f9;font-weight:700;font-size:13.5px;margin:0 6px 6px 0}.cr-chip button{width:22px;height:22px;border-radius:50%;border:0;background:#cfd8e3;cursor:pointer;font-size:11px}
 .pre{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.pre button{padding:6px 10px;border-radius:99px;border:1.5px solid #d6dde5;background:#fff;font:inherit;font-size:13px;font-weight:700;color:#445;cursor:pointer}.pre button:hover{border-color:#17324a}
 .cr input[type=range]{flex:1;min-width:140px}
-.cr-note{font-size:13px;color:#667;line-height:1.65;margin:12px 0 0}.cr-tx{font-size:15px;line-height:1.7;margin:12px 0;color:#223}
+.cr-dur{font-size:13px;color:#667;font-weight:600;white-space:nowrap}.cr-note{font-size:13px;color:#667;line-height:1.65;margin:12px 0 0}.cr-tx{font-size:15px;line-height:1.7;margin:12px 0;color:#223}
 .cr-warn{display:none;padding:14px;border-radius:10px;background:#fff3e0;color:#7a4a00;font-weight:600;margin-bottom:12px}
 .hub-hero{padding:6px 0 4px}.hub-hero p{max-width:760px}
 .hub-search{position:relative;max-width:620px;margin:14px 0 6px}.hub-search input{width:100%;box-sizing:border-box;padding:14px 18px;border:1.5px solid #cfd6de;border-radius:14px;font-size:17px;font-weight:600}.hub-search input:focus{outline:none;border-color:#17324a}
@@ -530,10 +561,10 @@ const TEXTS = `<div class="st-f"><label>제목 (비우면 자동)</label><input 
 const OPTS = `<div class="st-f"><label>화면 비율</label><select id="ratio"><option value="tall">세로 9:16 (쇼츠·릴스)</option><option value="wide">가로 16:9</option><option value="sq">정사각 1:1</option></select></div>
 <div class="st-f"><label>영상 언어</label><select id="lang"><option value="ko">한국어</option><option value="en">English</option></select></div>
 <div class="st-f"><label>배경</label><select id="theme"><option value="light">밝은 배경</option><option value="dark">어두운 배경</option></select></div>`;
-const SMALL = `<div class="st-f"><label class="chk"><input id="nos" type="checkbox" checked>인구 100만 명 미만 나라 빼기</label></div>`;
+const SMALL = `<div class="st-f"><label>나라 걸러내기: 인구</label><select id="minpop"><option value="0">제한 없음</option><option value="1000000">100만 명 이상</option><option value="5000000">500만 명 이상</option><option value="10000000">1,000만 명 이상</option><option value="50000000">5,000만 명 이상</option><option value="100000000">1억 명 이상</option></select></div><div class="st-f"><label>나라 걸러내기: 면적</label><select id="minarea"><option value="0">제한 없음</option><option value="10000">1만㎢ 이상</option><option value="100000">10만㎢ 이상</option><option value="500000">50만㎢ 이상</option><option value="1000000">100만㎢ 이상</option></select></div>`;
 const MUSIC = `<div class="st-f"><label>배경음악 (내 컴퓨터의 음악 파일)</label><input id="musf" type="file" accept="audio/*"><div class="cr-note" id="musn"></div><label class="chk"><input id="muson" type="checkbox">영상 저장 때 음악 넣기</label><label style="margin-top:8px">음악 볼륨<input id="musv" type="range" min="5" max="100" value="25"></label><button type="button" class="cr-btn o" id="musx" style="margin-top:6px">저장된 음악 지우기</button><div class="cr-note">음악은 이 브라우저에만 저장되고 서버로 보내지지 않습니다. 저작권이 해결된 음악만 쓰세요.</div></div>`;
 const SPEED = `<div class="st-f"><label>재생 속도</label><select id="spd"><option value="0.8">보통</option><option value="1.3">느리게</option><option value="0.5">빠르게</option></select></div>`;
-const PLAYBAR = `<div class="st-bar"><button type="button" class="cr-btn" id="play">▶ 재생</button><button type="button" class="cr-btn o" id="rst">⏮ 처음으로</button><input type="range" id="sl" min="0" max="100" value="0" aria-label="연도"><b id="yl"></b><button type="button" class="cr-btn o" id="save">📷 현재 화면 저장</button><button type="button" class="cr-btn" id="rec">🎬 영상 저장</button></div>`;
+const PLAYBAR = `<div class="st-bar"><button type="button" class="cr-btn" id="play">▶ 재생</button><button type="button" class="cr-btn o" id="rst">⏮ 처음으로</button><input type="range" id="sl" min="0" max="100" value="0" aria-label="연도"><b id="yl"></b><span id="dur" class="cr-dur"></span><button type="button" class="cr-btn o" id="save">📷 현재 화면 저장</button><button type="button" class="cr-btn" id="rec">🎬 영상 저장</button></div>`;
 const WARN = `<div class="cr-warn" id="warn">이 지표는 연도별 자료가 부족해서 만들 수 없습니다. 다른 지표를 골라 주세요.</div>`;
 const NOTE_VIDEO = `<p class="cr-note">영상 저장은 처음부터 끝까지 재생하면서 녹화합니다(크롬·엣지 권장). 최신 크롬에서는 MP4로, 그렇지 않으면 WebM으로 저장됩니다. WebM이 안 열리면 편집 프로그램이나 변환 사이트에서 MP4로 바꿔 쓰세요. 녹화 중에는 이 탭을 다른 탭으로 돌리지 마세요.</p>`;
 const SRC = `<p class="cr-note">출처: 세계은행(World Bank, 세계개발지표 WDI, CC BY 4.0), UNDP(인간개발보고서 자료, CC BY 3.0 IGO), 국기 그림은 flag-icons(MIT). 이미지·영상에는 출처가 들어 있습니다. 영상·블로그·카드뉴스 등에 쓸 때 '출처: 세계은행·UNDP, GMR 가공'을 함께 적어 주세요. 순위·그래프는 GMR이 가공한 것으로 세계은행·UNDP의 공식 입장이 아닙니다.</p>`;
