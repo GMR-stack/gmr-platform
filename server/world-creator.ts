@@ -92,11 +92,11 @@ function pPause(){playing=false;g("play").textContent="▶ 재생";}
 function finishRec(){if(rec){var r=rec;rec=null;r.stop();}g("rec").disabled=false;g("rec").textContent="🎬 영상 저장";}
 function startRec(){
   if(!window.MediaRecorder||!g("cv").captureStream){alert("이 브라우저는 영상 저장을 지원하지 않습니다. 크롬이나 엣지에서 열어 주세요.");return;}
-  var types=["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"],mt="";for(var i=0;i<types.length;i++){if(MediaRecorder.isTypeSupported(types[i])){mt=types[i];break;}}
+  var types=["video/mp4;codecs=avc1.640028","video/mp4;codecs=avc1","video/mp4","video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"],mt="";for(var i=0;i<types.length;i++){if(MediaRecorder.isTypeSupported(types[i])){mt=types[i];break;}}
   var stream=g("cv").captureStream(30),chunks=[];
   rec=new MediaRecorder(stream,mt?{mimeType:mt,videoBitsPerSecond:8000000}:{});
   rec.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data);};
-  rec.onstop=function(){dlBlob(new Blob(chunks,{type:"video/webm"}),"gmr-"+PAGE+"-"+st.id+".webm");};
+  var isMp4=/mp4/.test(mt);rec.onstop=function(){dlBlob(new Blob(chunks,{type:isMp4?"video/mp4":"video/webm"}),"gmr-"+PAGE+"-"+st.id+(isMp4?".mp4":".webm"));};
   g("rec").disabled=true;g("rec").textContent="녹화 중… 끝날 때까지 기다려 주세요";rec.start();pPlay(true);
 }
 function wirePlayer(){
@@ -504,7 +504,7 @@ const SMALL = `<div class="st-f"><label class="chk"><input id="nos" type="checkb
 const SPEED = `<div class="st-f"><label>재생 속도</label><select id="spd"><option value="0.8">보통</option><option value="1.3">느리게</option><option value="0.5">빠르게</option></select></div>`;
 const PLAYBAR = `<div class="st-bar"><button type="button" class="cr-btn" id="play">▶ 재생</button><button type="button" class="cr-btn o" id="rst">⏮ 처음으로</button><input type="range" id="sl" min="0" max="100" value="0" aria-label="연도"><b id="yl"></b><button type="button" class="cr-btn o" id="save">📷 현재 화면 저장</button><button type="button" class="cr-btn" id="rec">🎬 영상 저장</button></div>`;
 const WARN = `<div class="cr-warn" id="warn">이 지표는 연도별 자료가 부족해서 만들 수 없습니다. 다른 지표를 골라 주세요.</div>`;
-const NOTE_VIDEO = `<p class="cr-note">영상 저장은 처음부터 끝까지 재생하면서 녹화합니다(크롬·엣지 권장, WebM 파일). 인스타그램 등에서 WebM이 안 열리면 편집 프로그램이나 변환 사이트에서 MP4로 바꿔 쓰세요.</p>`;
+const NOTE_VIDEO = `<p class="cr-note">영상 저장은 처음부터 끝까지 재생하면서 녹화합니다(크롬·엣지 권장). 최신 크롬에서는 MP4로, 그렇지 않으면 WebM으로 저장됩니다. WebM이 안 열리면 편집 프로그램이나 변환 사이트에서 MP4로 바꿔 쓰세요. 녹화 중에는 이 탭을 다른 탭으로 돌리지 마세요.</p>`;
 const SRC = `<p class="cr-note">출처: 세계은행(World Bank, 세계개발지표 WDI, CC BY 4.0), UNDP(인간개발보고서 자료, CC BY 3.0 IGO), 국기 그림은 flag-icons(MIT). 이미지·영상에는 출처가 들어 있습니다. 영상·블로그·카드뉴스 등에 쓸 때 '출처: 세계은행·UNDP, GMR 가공'을 함께 적어 주세요. 순위·그래프는 GMR이 가공한 것으로 세계은행·UNDP의 공식 입장이 아닙니다.</p>`;
 
 const TOOLNAME: Record<Tool, string> = { race: "순위 경주", bump: "순위 변화 선", motion: "움직이는 지도", compare: "비교 카드" };
