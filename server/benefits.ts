@@ -218,15 +218,21 @@ ${slice.length ? `<div class="il">${slice.map((x) => card(x, today)).join("")}</
   interface Aud { slug: string; label: string; short: string; word: string; intro: string; pick: (x: Item) => boolean }
   const nameSum = (x: Item) => `${x.name} ${x.summary}`;
   const nameSumTarget = (x: Item) => `${x.name} ${x.summary} ${(x.target || "").slice(0, 160)}`;
-  const RE_YOUTH = /청년/, RE_FAMILY = /신혼|출산|임신|임산부|산모|영유아|육아|보육|난임|다자녀|둘째|셋째|신생아|어린이집|부모급여|아동수당/, RE_SENIOR = /어르신|노인|고령|기초연금|65세\s*이상|치매|경로|장수/;
+  const RE_DIS = /장애인|장애아|발달장애|중증장애|장애수당|장애연금/, RE_STU = /학생|청소년|초등|중학|고등학|대학생|학자금|장학|교복|급식|방과후|학교밖/, RE_LOW = /저소득|기초생활|차상위|취약계층|수급자|조손|위기가구|긴급복지|생계급여|의료급여|주거급여|교육급여/, RE_FARM = /농업인|어업인|농민|어민|귀농|귀어|농촌|영농|농어업|임업인|축산/, RE_VET = /보훈|국가유공|참전|독립유공|제대군인/, RE_SING = /한부모|다문화|결혼이민|북한이탈|새터민|외국인\s*주민|이주민/, RE_YOUTH = /청년/, RE_FAMILY = /신혼|출산|임신|임산부|산모|영유아|육아|보육|난임|다자녀|둘째|셋째|신생아|어린이집|부모급여|아동수당/, RE_SENIOR = /어르신|노인|고령|기초연금|65세\s*이상|치매|경로|장수/;
   const AUDS: Aud[] = [
     { slug: "youth", label: "청년", short: "청년", word: "청년", intro: "혜택의 이름·요약·대상에 '청년'이 들어간 것을 모았습니다. 주거·일자리·금융처럼 분야가 다양하고, 지방자치단체가 정한 것이 많아 사는 지역을 고르면 그 지역 혜택과 전국 공통 혜택만 보입니다.", pick: (x) => isPeople(x) && RE_YOUTH.test(nameSum(x)) },
     { slug: "newlywed-family", label: "신혼·임신·육아", short: "신혼·육아", word: "임신", intro: "신혼부부, 임신·출산, 영유아·육아와 관련된 혜택을 모았습니다. 이름·요약에 신혼, 임신, 출산, 육아, 보육 같은 낱말이 있거나 분야가 '임신·출산'인 혜택입니다. 거주 지역을 고르면 해당 지역 혜택과 전국 공통 혜택이 나옵니다.", pick: (x) => isPeople(x) && (x.field === "임신·출산" || RE_FAMILY.test(nameSum(x))) },
     { slug: "senior", label: "어르신", short: "어르신", word: "어르신", intro: "이름·요약·대상에 어르신, 노인, 고령, 65세 이상, 기초연금, 치매 같은 낱말이 있는 혜택을 모았습니다. 의료·돌봄·생활 지원이 많고, 지역별로 다르게 운영되는 경우가 많아 거주 지역을 고르는 것이 좋습니다.", pick: (x) => isPeople(x) && RE_SENIOR.test(nameSumTarget(x)) },
+    { slug: "disabled", label: "장애인", short: "장애인", word: "장애인", intro: "이름·요약에 장애인, 장애아, 발달장애, 중증장애 같은 낱말이 있는 혜택을 모았습니다. 수당·이동 지원·돌봄·감면 혜택이 많고 지역별로 다르게 운영되는 경우가 많아 거주 지역을 고르면 해당 지역과 전국 공통 혜택만 보입니다.", pick: (x) => isPeople(x) && RE_DIS.test(nameSum(x)) },
+    { slug: "student", label: "학생·청소년", short: "학생·청소년", word: "학생", intro: "이름·요약에 학생, 청소년, 장학, 학자금, 교복, 급식 같은 낱말이 있는 혜택을 모았습니다. 장학금과 교육비 지원이 많고, 학교나 지방자치단체마다 신청 조건이 다릅니다.", pick: (x) => isPeople(x) && RE_STU.test(nameSum(x)) },
+    { slug: "low-income", label: "저소득·취약계층", short: "저소득·취약계층", word: "저소득", intro: "이름·요약에 저소득, 기초생활, 차상위, 취약계층, 수급자, 위기가구, 긴급복지 같은 낱말이 있는 혜택을 모았습니다. 소득·재산 기준이 있는 혜택이 대부분이라 자격은 반드시 공식 안내에서 확인하세요.", pick: (x) => isPeople(x) && RE_LOW.test(nameSum(x)) },
+    { slug: "farmer", label: "농어업인", short: "농어업인", word: "농업", intro: "이름·요약에 농업인, 어업인, 귀농·귀어, 영농, 축산 같은 낱말이 있거나 분야가 '농림축산어업'인 혜택을 모았습니다. 시·군에서 운영하는 지원이 많아 거주 지역을 고르는 것이 좋습니다.", pick: (x) => isPeople(x) && (x.field === "농림축산어업" || RE_FARM.test(nameSum(x))) },
+    { slug: "veteran", label: "국가유공자·보훈", short: "보훈", word: "보훈", intro: "이름·요약에 보훈, 국가유공, 참전, 독립유공, 제대군인 같은 낱말이 있는 혜택을 모았습니다. 수당과 의료·교육 지원이 있고 지방자치단체가 따로 주는 혜택도 많습니다.", pick: (x) => isPeople(x) && RE_VET.test(nameSum(x)) },
+    { slug: "single-multicultural", label: "한부모·다문화", short: "한부모·다문화", word: "한부모", intro: "이름·요약에 한부모, 다문화, 결혼이민, 북한이탈, 외국인 주민 같은 낱말이 있는 혜택을 모았습니다. 생활비·교육·정착 지원이 있고 지역마다 운영 방식이 다릅니다.", pick: (x) => isPeople(x) && RE_SING.test(nameSum(x)) },
     { slug: "small-business", label: "소상공인·창업", short: "소상공인·창업", word: "창업", intro: "소상공인과 창업·중소기업을 대상으로 하는 지원사업을 모았습니다. 기업마당 공고와 소상공인 대상 혜택이 함께 들어 있고, 신청 마감이 있는 것은 마감이 가까운 순으로 먼저 보여 드립니다.", pick: (x) => x.src === "b" || x.who.includes("소상공인") },
   ];
   const audPool = new Map(AUDS.map((a) => [a.slug, all.filter(a.pick)]));
-  const audLinks = (cur = "") => `<div class="tabs" style="margin:6px 0 18px">${AUDS.map((a) => `<a class="${a.slug === cur ? "on" : ""}" href="/benefits/for/${a.slug}">${esc(a.short)}</a>`).join("")}</div>`;
+  const audLinks = (cur = "") => `<div class="tabs" style="margin:6px 0 18px;flex-wrap:wrap">${AUDS.map((a) => `<a class="${a.slug === cur ? "on" : ""}" style="white-space:nowrap;padding:8px 15px" href="/benefits/for/${a.slug}">${esc(a.short)}</a>`).join("")}</div>`;
 
   app.get("/benefits/for", (req, res, next) => {
     if (h.skip(req)) return next();
@@ -236,7 +242,7 @@ ${slice.length ? `<div class="il">${slice.map((x) => card(x, today)).join("")}</
       return `<a class="item" href="/benefits/for/${a.slug}"><b>${esc(a.label)} 혜택 모음</b><p>${esc(a.intro.split(". ")[0])}.</p><span class="sm">${n.toLocaleString("ko-KR")}건</span></a>`;
     }).join("");
     const body = `${css}<div class="bf"><h1>대상별 정부 혜택 모음</h1><p class="meta">${fetched ? esc(fetched) + " 기준 · " : ""}받을 수 있는 대상에 맞춰 혜택을 모아 봤습니다. 신청 자격과 금액은 공식 안내에서 다시 확인하세요.</p><div class="il">${cards}</div><p><a href="/benefits">조건으로 직접 찾기 →</a></p></div>`;
-    h.send(res, 200, h.layout({ title: "대상별 정부 혜택 모음 | GMR", description: "청년, 신혼·임신·육아, 어르신, 소상공인·창업 대상 정부 혜택과 지원사업을 대상별로 모았습니다.", canonical: `${h.site}/benefits/for`, body: `<div class="wrap">${body}</div>`, wide: true }));
+    h.send(res, 200, h.layout({ title: "대상별 정부 혜택 모음 | GMR", description: "청년, 신혼·임신·육아, 어르신, 장애인, 학생·청소년, 저소득·취약계층, 농어업인, 보훈, 한부모·다문화, 소상공인·창업 대상 정부 혜택과 지원사업을 대상별로 모았습니다.", canonical: `${h.site}/benefits/for`, body: `<div class="wrap">${body}</div>`, wide: true }));
   });
 
   app.get("/benefits/for/:slug", (req, res, next) => {
@@ -270,16 +276,15 @@ ${slice.length ? `<div class="il">${slice.map((x) => card(x, today)).join("")}</
     if (regionQ) base.set("region", regionQ);
     if (fieldQ) base.set("field", fieldQ);
     const pth = `/benefits/for/${aud.slug}`;
-    const mk = (r: string, f: string) => { const q = new URLSearchParams(); if (r) q.set("region", r); if (f) q.set("field", f); const s = q.toString(); return s ? `${pth}?${esc(s)}` : pth; };
-    const chip = (href: string, label: string, on: boolean) => `<a href="${href}" style="display:inline-block;margin:0 6px 8px 0;padding:7px 13px;border-radius:99px;border:1px solid ${on ? "var(--ac)" : "var(--line)"};background:${on ? "var(--ac)" : "#fff"};color:${on ? "#fff" : "var(--sub)"};font-weight:700;font-size:14px;text-decoration:none">${label}</a>`;
-    const regionChips = chip(mk("", fieldQ), "전체", !regionQ) + chip(mk("전국", fieldQ), "전국 공통", regionQ === "전국") + REGIONS.map((r) => chip(mk(r, fieldQ), r, regionQ === r)).join("");
-    const fieldChips = chip(mk(regionQ, ""), "모든 분야", !fieldQ) + [...fieldCnt.entries()].sort((a, b) => b[1] - a[1]).map(([f, n]) => chip(mk(regionQ, f), `${esc(f)} <span style="opacity:.7">${n}</span>`, fieldQ === f)).join("");
+    const optx = (v: string, cur: string, label: string) => `<option value="${esc(v)}"${v === cur ? " selected" : ""}>${esc(label)}</option>`;
+    const regionSel = [optx("", regionQ, "전체 지역"), optx("전국", regionQ, "전국 공통만"), ...REGIONS.map((r) => optx(r, regionQ, `${r} (전국 공통 포함)`))].join("");
+    const fieldSel = [optx("", fieldQ, "모든 분야"), ...[...fieldCnt.entries()].sort((a, b) => b[1] - a[1]).map(([f, n]) => optx(f, fieldQ, `${f} (${n})`))].join("");
     const filtered = !!(regionQ || fieldQ);
     const body = `${css}<div class="bf"><a href="/benefits/for" style="font-size:15px;font-weight:600;color:var(--sub);text-decoration:none">← 대상별 모음</a><h1>${esc(aud.label)} 정부 혜택 모음</h1>
 <p class="meta">${fetched ? esc(fetched) + " 기준 · " : ""}신청기간이 끝난 혜택은 뺐습니다. 신청 자격과 금액은 반드시 공식 안내에서 다시 확인하세요.</p>${audLinks(aud.slug)}
 <p style="max-width:860px;line-height:1.8">${esc(aud.intro)}</p>
-<h2 style="font-size:17px;margin:22px 0 8px">지역</h2><div>${regionChips}</div>
-<h2 style="font-size:17px;margin:14px 0 8px">분야</h2><div>${fieldChips}</div>
+<form class="f" method="get" action="${pth}" id="aff" style="max-width:760px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))"><select name="region" aria-label="지역">${regionSel}</select><select name="field" aria-label="분야">${fieldSel}</select>${filtered ? `<a href="${pth}" style="align-self:center;font-weight:700;font-size:14px">조건 지우기</a>` : ""}</form>
+<script>(function(){var f=document.getElementById("aff");if(f)f.addEventListener("change",function(){f.submit();});})();</script>
 ${!filtered && soon.length ? `<h2>마감이 가까운 혜택</h2><div class="il">${soon.map((x) => card(x, today)).join("")}</div>` : ""}
 <h2>${filtered ? "조건에 맞는 혜택" : "전체 혜택"} <span style="font-size:15px;color:var(--sub);font-weight:600">${sorted.length.toLocaleString("ko-KR")}건${regionQ && regionQ !== "전국" ? ` · ${esc(regionQ)}과 전국 공통` : ""}</span></h2>
 ${slice.length ? `<div class="il">${slice.map((x) => card(x, today)).join("")}</div>` : "<p>조건에 맞는 항목이 없습니다. 지역이나 분야를 바꿔 보세요.</p>"}${pager(base, p, pages, pth)}
