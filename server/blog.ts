@@ -306,6 +306,7 @@ export function registerBlog(app: Express) {
       `  <url><loc>${SITE}/calc/holiday-leave</loc></url>`,
       `  <url><loc>${SITE}/calc/tax-calendar</loc></url>`,
       `  <url><loc>${SITE}/world</loc></url>`,
+      `  <url><loc>${SITE}/world/map</loc></url>`,
       `  <url><loc>${SITE}/world/rank</loc></url>`,
       `  <url><loc>${SITE}/world/compare</loc></url>`,
       `  <url><loc>${SITE}/world/race</loc></url>`,

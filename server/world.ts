@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { Express, Request, Response } from "express";
-import { registerWorldCreator } from "./world-creator";
+import { registerWorldCreator, worldTabs, WORLD_CSS } from "./world-creator";
 
 // 세계 지도로 보는 한국. 나라 모양은 Natural Earth(공개 자료), 값은 world-data/*.json(예약 작업이 갱신).
 // 서버는 자료 파일을 그대로 내려 주고, 색칠·클릭·비교는 모두 방문자 브라우저에서 계산한다. 방문자 정보는 저장하지 않는다.
@@ -71,7 +71,7 @@ const CSS = `<style>
 .wd-vbar,.wd-vt,.wd-vsrc{display:none}.wd.vm .wd-vsrc{display:block;font-size:11px;color:#8a94a0;margin-top:6px;text-align:center}
 body.wd-vm .hd,body.wd-vm footer{display:none}body.wd-vm{background:#e9edf2}
 .wd.vm{width:min(100%,calc((100vh - 20px)*9/16));max-width:none;height:calc(100vh - 20px);margin:10px auto;padding:14px 14px 10px;background:#fff;border-radius:14px;overflow:hidden;box-sizing:border-box;display:flex;flex-direction:column}
-.wd.vm>h1,.wd.vm>p.meta,.wd.vm>.wd-find,.wd.vm>.wd-picks,.wd.vm>.wd-bar,.wd.vm>.wd-how,.wd.vm>.wd-tools,.wd.vm>.wd-note,.wd.vm .wd-zoom,.wd.vm #more{display:none}
+.wd.vm>h1,.wd.vm>p.meta,.wd.vm>.cr-tabs,.wd.vm>.wd-find,.wd.vm>.wd-picks,.wd.vm>.wd-bar,.wd.vm>.wd-how,.wd.vm>.wd-tools,.wd.vm>.wd-note,.wd.vm .wd-zoom,.wd.vm #more{display:none}
 .wd.vm .wd-vbar{display:block}.wd.vm .wd-vbar button{padding:5px 10px;border:1px solid #cfd6de;border-radius:8px;background:#fff;font:inherit;font-size:12px;font-weight:700;color:#667;cursor:pointer}
 .wd.vm .wd-vt{display:block;margin:6px 0 8px;font-size:21px;line-height:1.35;color:#17324a}.wd.vm .wd-vt span{display:block;font-size:13px;color:#667;font-weight:600;margin-top:2px}
 .wd.vm .wd-app{display:block;flex:1;min-height:0;overflow:hidden}.wd.vm .wd-side{position:static;border:0;padding:6px 2px 0;border-radius:0}.wd.vm .wd-side h2{display:none}.wd.vm .wd-list li:nth-child(n+6):not(.me){display:none}.wd.vm .wd-side .sub{display:none}.wd.vm .wd-list{font-size:13.5px}.wd.vm .wd-list li{padding:3px 6px}.wd.vm .wd-leg{font-size:11.5px;gap:3px 10px;margin:6px 0 0}.wd.vm .wd-sum{font-size:12.5px;line-height:1.5;margin:6px 0 0}
@@ -431,7 +431,7 @@ var L=R.rows.filter(function(r){return(st.g==="all"||grp(r)===st.g)&&(st.cat==="
 L.sort(function(a,b){var x=a.k/a.n-b.k/b.n;return st.asc?x:-x;});
 g("cnt").textContent=L.length+"개 지표";
 g("list").innerHTML=L.map(function(r){
- return"<a class='rk-row' href='/world#ind="+r.id+"&y="+r.y+"'><div class='rk-n'>"+r.m+"<small>"+(r.t!==r.m?r.t+" · ":"")+r.y+"년 · "+R.cats[r.c]+"</small></div><div class='rk-v'>"+f(r.v,r.d)+"<small>"+uT(r.u)+"</small></div><div class='rk-r'>"+r.n+"개국 중 "+r.k+"위<small>"+(r.k===1?"가장 큼":r.k===r.n?"가장 작음":"상위 "+Math.max(1,Math.round(r.k/r.n*100))+"%")+"</small></div><div class='rk-t'><i style='left:"+(r.n>1?(r.k-1)/(r.n-1)*100:0)+"%'></i></div></a>";}).join("")||"<p>조건에 맞는 지표가 없습니다.</p>";}
+ return"<a class='rk-row' href='/world/map#ind="+r.id+"&y="+r.y+"'><div class='rk-n'>"+r.m+"<small>"+(r.t!==r.m?r.t+" · ":"")+r.y+"년 · "+R.cats[r.c]+"</small></div><div class='rk-v'>"+f(r.v,r.d)+"<small>"+uT(r.u)+"</small></div><div class='rk-r'>"+r.n+"개국 중 "+r.k+"위<small>"+(r.k===1?"가장 큼":r.k===r.n?"가장 작음":"상위 "+Math.max(1,Math.round(r.k/r.n*100))+"%")+"</small></div><div class='rk-t'><i style='left:"+(r.n>1?(r.k-1)/(r.n-1)*100:0)+"%'></i></div></a>";}).join("")||"<p>조건에 맞는 지표가 없습니다.</p>";}
 g("grp").innerHTML=Object.keys(GL).map(function(k){return"<button type='button' data-g='"+k+"'"+(k==="all"?" class='on'":"")+">"+GL[k]+"</button>";}).join("");
 g("cat").innerHTML="<option value='all'>모든 분야</option>"+Object.keys(R.cats).map(function(k){return"<option value='"+k+"'>"+R.cats[k]+"</option>";}).join("");
 g("grp").addEventListener("click",function(e){var b=e.target.closest("button[data-g]");if(!b)return;st.g=b.getAttribute("data-g");[].forEach.call(g("grp").children,function(x){x.classList.toggle("on",x===b);});draw();});
@@ -455,6 +455,13 @@ export function registerWorld(app: Express, h: WorldHelpers) {
     res.set("Cache-Control", CACHE).type("application/json; charset=utf-8").send(body);
   };
   registerWorldCreator(app, h);
+  app.get("/world/flag/:a2.svg", (req, res, next) => {
+    if (h.skip(req)) return next();
+    const a2 = String(req.params.a2);
+    if (!/^[a-z]{2}$/.test(a2)) return res.status(404).end();
+    let body = ""; try { body = fs.readFileSync(path.join(dir, "flags", `${a2}.svg`), "utf-8"); } catch { return res.status(404).end(); }
+    res.set("Cache-Control", process.env.NODE_ENV === "production" ? "public, max-age=2592000" : "no-cache").type("image/svg+xml").send(body);
+  });
   app.get("/world/geo.json", serve(geo));
   app.get("/world/index.json", serve(index));
   app.get("/world/ind/:id.json", (req, res, next) => {
@@ -486,7 +493,7 @@ export function registerWorld(app: Express, h: WorldHelpers) {
       }
     }
     const data = JSON.stringify({ rows, cats: idx.cats || {} }).replace(/</g, "\\u003c");
-    rankHtml = `${CSS}<div class="rk-wrap"><h1>한국의 세계 순위표</h1><p class="meta">세계은행·UNDP 지표 ${rows.length}개에서 한국이 몇 번째로 큰 값인지 모았습니다. 순위가 높다고 늘 좋은 것은 아닙니다. 자살률·실업률·물가 상승률처럼 낮을수록 좋은 지표도 있어서, '값이 큰 순서'로만 매겼습니다. 항목을 누르면 세계 지도에서 한국과 다른 나라를 비교해 볼 수 있습니다.</p>
+    rankHtml = `${WORLD_CSS}${CSS}<div class="rk-wrap"><h1>한국의 세계 순위표</h1><p class="meta">세계은행·UNDP 지표 ${rows.length}개에서 한국이 몇 번째로 큰 값인지 모았습니다. 순위가 높다고 늘 좋은 것은 아닙니다. 자살률·실업률·물가 상승률처럼 낮을수록 좋은 지표도 있어서, '값이 큰 순서'로만 매겼습니다. 항목을 누르면 세계 지도에서 한국과 다른 나라를 비교해 볼 수 있습니다.</p>${worldTabs("rank")}
 <div class="rk-sum" id="sum"></div>
 <div class="rk-bar"><span class="wd-seg" id="grp"></span></div>
 <div class="rk-bar"><select id="cat" aria-label="분야"></select><input id="q" type="search" placeholder="지표 검색 (예: 출산, 소득)" aria-label="지표 검색" autocomplete="off"><select id="ord" aria-label="정렬"><option value="asc">값이 큰 순서</option><option value="desc">값이 작은 순서</option></select><span id="cnt" style="font-size:14px;color:#667"></span></div>
@@ -500,9 +507,9 @@ export function registerWorld(app: Express, h: WorldHelpers) {
     if (h.skip(req)) return next();
     h.send(res, 200, h.layout({ title: "한국의 세계 순위표 | GMR", description: "세계은행·UNDP 지표 수백 개에서 한국이 세계 몇 위인지 한눈에 모아 봅니다.", canonical: `${h.site}/world/rank`, body: buildRank(), wide: true }));
   });
-  app.get("/world", (req, res, next) => {
+  app.get("/world/map", (req, res, next) => {
     if (h.skip(req)) return next();
-    const body = `${CSS}<div class="wd"><h1>세계 지도로 보는 한국</h1><p class="meta">기준 나라(처음엔 한국)보다 값이 높은 나라는 빨강, 낮은 나라는 파랑으로 칠합니다. 나라를 누르면 자세히 볼 수 있고, '값 순위로 색칠'로 바꾸면 기준 나라 없이 전체 순위로 칠합니다.</p>
+    const body = `${WORLD_CSS}${CSS}<div class="wd"><h1>세계 지도로 탐색하기</h1><p class="meta">기준 나라(처음엔 한국)보다 값이 높은 나라는 빨강, 낮은 나라는 파랑으로 칠합니다. 나라를 누르면 자세히 볼 수 있고, '값 순위로 색칠'로 바꾸면 기준 나라 없이 전체 순위로 칠합니다.</p>${worldTabs("map")}
 <div class="wd-find"><input id="isch" type="search" placeholder="지표 검색 (예: 출산, 소득, 인터넷, 온실가스)" autocomplete="off" aria-label="지표 검색"><div class="wd-sr" id="sr"></div></div>
 <div class="wd-picks" id="picks" aria-label="추천 지표"></div>
 <div class="wd-bar"><select id="cat" aria-label="분야"></select><select id="ind" aria-label="지표"></select><select id="yr" aria-label="연도"></select>
@@ -519,8 +526,8 @@ export function registerWorld(app: Express, h: WorldHelpers) {
 <div class="wd-leg" id="leg"></div><div class="wd-sum" id="sum"></div></div>
 <aside class="wd-side" id="side" aria-live="polite"></aside></div>
 <div class="wd-vsrc">출처: 세계은행·UNDP, GMR 가공 · globalmarketradar.com/world</div>
-<div class="wd-note"><p class="meta">지도에서 보이지 않는 작은 나라는 위의 '나라 찾기'에서 고를 수 있습니다. 휠이나 두 손가락으로 확대하고 끌어서 옮길 수 있습니다.</p><p class="meta"><a href="/world/rank">한국의 세계 순위표 보기 →</a> · <a href="/world/compare">나라 비교 카드 만들기 →</a> · <a href="/world/race">연도별 순위 경주 →</a></p><p class="wd-src">영상·블로그·카드뉴스 등에 이 화면이나 저장한 이미지를 쓸 때는 '출처: 세계은행·UNDP, GMR 가공'을 함께 적어 주세요. 저장 이미지에는 이 출처가 이미 들어 있습니다. 이미지는 지금 보이는 지도 화면(확대·이동한 상태) 그대로 저장됩니다.</p><p class="wd-src">출처: 세계은행(World Bank, 세계개발지표 WDI, CC BY 4.0), UNDP(인간개발보고서 자료, CC BY 3.0 IGO). 순위·색칠·기준 나라 비교는 GMR이 가공한 것으로, 세계은행·UNDP의 공식 입장이 아닙니다.</p></div></div>
+<div class="wd-note"><p class="meta">지도에서 보이지 않는 작은 나라는 위의 '나라 찾기'에서 고를 수 있습니다. 휠이나 두 손가락으로 확대하고 끌어서 옮길 수 있습니다.</p><p class="wd-src">영상·블로그·카드뉴스 등에 이 화면이나 저장한 이미지를 쓸 때는 '출처: 세계은행·UNDP, GMR 가공'을 함께 적어 주세요. 저장 이미지에는 이 출처가 이미 들어 있습니다. 이미지는 지금 보이는 지도 화면(확대·이동한 상태) 그대로 저장됩니다.</p><p class="wd-src">출처: 세계은행(World Bank, 세계개발지표 WDI, CC BY 4.0), UNDP(인간개발보고서 자료, CC BY 3.0 IGO). 순위·색칠·기준 나라 비교는 GMR이 가공한 것으로, 세계은행·UNDP의 공식 입장이 아닙니다.</p></div></div>
 <script>${PAGE_JS}</script>`;
-    h.send(res, 200, h.layout({ title: "세계 지도로 보는 한국 | GMR", description: "인간개발지수·기대수명·교육기간·소득을 세계 지도에 색으로 칠하고, 한국을 기준으로 높은 나라와 낮은 나라를 비교해 봅니다.", canonical: `${h.site}/world`, body, wide: true }));
+    h.send(res, 200, h.layout({ title: "세계 지도로 탐색하기 | GMR", description: "인간개발지수·기대수명·교육기간·소득을 세계 지도에 색으로 칠하고, 한국을 기준으로 높은 나라와 낮은 나라를 비교해 봅니다.", canonical: `${h.site}/world/map`, body, wide: true }));
   });
 }
