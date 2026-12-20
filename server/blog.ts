@@ -307,6 +307,8 @@ export function registerBlog(app: Express) {
       `  <url><loc>${SITE}/calc/tax-calendar</loc></url>`,
       `  <url><loc>${SITE}/world</loc></url>`,
       `  <url><loc>${SITE}/world/rank</loc></url>`,
+      `  <url><loc>${SITE}/world/compare</loc></url>`,
+      `  <url><loc>${SITE}/world/race</loc></url>`,
       posts.length ? `  <url><loc>${SITE}${BASE}</loc></url>` : "",
       ...Object.keys(PILLARS).filter((k) => posts.some((p) => p.pillar === k)).map((k) => `  <url><loc>${SITE}${BASE}/topic/${k}</loc></url>`),
       ...posts.map((p) => `  <url><loc>${SITE}${BASE}/${p.slug}</loc><lastmod>${p.updated}</lastmod></url>`),

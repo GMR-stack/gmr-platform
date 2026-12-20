@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { Express, Request, Response } from "express";
+import { registerWorldCreator } from "./world-creator";
 
 // 세계 지도로 보는 한국. 나라 모양은 Natural Earth(공개 자료), 값은 world-data/*.json(예약 작업이 갱신).
 // 서버는 자료 파일을 그대로 내려 주고, 색칠·클릭·비교는 모두 방문자 브라우저에서 계산한다. 방문자 정보는 저장하지 않는다.
@@ -451,6 +452,7 @@ export function registerWorld(app: Express, h: WorldHelpers) {
     if (!body) return res.status(404).type("text/plain").send("자료 준비 중입니다.");
     res.set("Cache-Control", "no-cache").type("application/json; charset=utf-8").send(body);
   };
+  registerWorldCreator(app, h);
   app.get("/world/geo.json", serve(geo));
   app.get("/world/index.json", serve(index));
   app.get("/world/ind/:id.json", (req, res, next) => {
@@ -514,7 +516,7 @@ export function registerWorld(app: Express, h: WorldHelpers) {
 <div class="wd-leg" id="leg"></div><div class="wd-sum" id="sum"></div></div>
 <aside class="wd-side" id="side" aria-live="polite"></aside></div>
 <div class="wd-vsrc">출처: 세계은행·UNDP, GMR 가공 · globalmarketradar.com/world</div>
-<div class="wd-note"><p class="meta">지도에서 보이지 않는 작은 나라는 위의 '나라 찾기'에서 고를 수 있습니다. 휠이나 두 손가락으로 확대하고 끌어서 옮길 수 있습니다.</p><p class="meta"><a href="/world/rank">한국의 세계 순위표 보기 →</a></p><p class="wd-src">영상·블로그·카드뉴스 등에 이 화면이나 저장한 이미지를 쓸 때는 '출처: 세계은행·UNDP, GMR 가공'을 함께 적어 주세요. 저장 이미지에는 이 출처가 이미 들어 있습니다. 이미지는 지금 보이는 지도 화면(확대·이동한 상태) 그대로 저장됩니다.</p><p class="wd-src">출처: 세계은행(World Bank, 세계개발지표 WDI, CC BY 4.0), UNDP(인간개발보고서 자료, CC BY 3.0 IGO). 순위·색칠·기준 나라 비교는 GMR이 가공한 것으로, 세계은행·UNDP의 공식 입장이 아닙니다.</p></div></div>
+<div class="wd-note"><p class="meta">지도에서 보이지 않는 작은 나라는 위의 '나라 찾기'에서 고를 수 있습니다. 휠이나 두 손가락으로 확대하고 끌어서 옮길 수 있습니다.</p><p class="meta"><a href="/world/rank">한국의 세계 순위표 보기 →</a> · <a href="/world/compare">나라 비교 카드 만들기 →</a> · <a href="/world/race">연도별 순위 경주 →</a></p><p class="wd-src">영상·블로그·카드뉴스 등에 이 화면이나 저장한 이미지를 쓸 때는 '출처: 세계은행·UNDP, GMR 가공'을 함께 적어 주세요. 저장 이미지에는 이 출처가 이미 들어 있습니다. 이미지는 지금 보이는 지도 화면(확대·이동한 상태) 그대로 저장됩니다.</p><p class="wd-src">출처: 세계은행(World Bank, 세계개발지표 WDI, CC BY 4.0), UNDP(인간개발보고서 자료, CC BY 3.0 IGO). 순위·색칠·기준 나라 비교는 GMR이 가공한 것으로, 세계은행·UNDP의 공식 입장이 아닙니다.</p></div></div>
 <script>${PAGE_JS}</script>`;
     h.send(res, 200, h.layout({ title: "세계 지도로 보는 한국 | GMR", description: "인간개발지수·기대수명·교육기간·소득을 세계 지도에 색으로 칠하고, 한국을 기준으로 높은 나라와 낮은 나라를 비교해 봅니다.", canonical: `${h.site}/world`, body, wide: true }));
   });
