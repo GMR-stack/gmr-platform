@@ -1,6 +1,6 @@
 // /world 첫 화면의 주제 카드. 한국 순위 숫자는 화면을 만들 때 자료에서 계산하고, 여기에는 제목·설명·도구 설정만 둔다.
 export type Tool = "race" | "bump" | "motion" | "compare";
-export interface Topic { tool: Tool; ind: string; title: string; desc: string; tag: "econ" | "pop" | "life" | "green"; isos?: string; top?: number; region?: string; }
+export interface Topic { tool: Tool; ind: string; title: string; desc: string; tag: "econ" | "pop" | "life" | "green"; isos?: string; top?: number; region?: string; order?: "asc"; }
 const K5 = "410,392,156,840,276"; // 한국·일본·중국·미국·독일
 const K6 = "410,392,156,840,276,826"; // + 영국
 export const TOPICS: Topic[] = [
@@ -13,6 +13,7 @@ export const TOPICS: Topic[] = [
   { tool: "race", ind: "st_int_arvl", title: "외국인이 많이 찾는 나라", desc: "외래 관광객 수 상위 10개국의 변화입니다.", tag: "econ", top: 10 },
   { tool: "compare", ind: "sl_uem_totl_zs", title: "실업률 비교", desc: "한국·일본·중국·미국·독일·영국의 실업률과 세계 순위입니다.", tag: "econ", isos: K6 },
   { tool: "bump", ind: "sp_dyn_tfrt_in", title: "합계출산율, 주요국 순위 변화", desc: "한국·일본·중국·미국·독일의 출산율 순위가 어떻게 바뀌었는지 선으로 봅니다.", tag: "pop", isos: K5 },
+  { tool: "race", ind: "sp_dyn_tfrt_in", title: "출산율이 가장 낮은 나라 TOP 10", desc: "합계출산율이 낮은 나라 10곳이 해마다 어떻게 바뀌는지 봅니다. 값이 작은 순서입니다.", tag: "pop", top: 10, order: "asc" },
   { tool: "motion", ind: "sp_dyn_tfrt_in", title: "세계 출산율 지도", desc: "나라별 합계출산율의 변화를 지도 색으로 봅니다.", tag: "pop" },
   { tool: "race", ind: "sp_pop_65up_to_zs", title: "고령 인구 비중이 큰 나라", desc: "65세 이상 인구 비중이 큰 나라 12곳의 변화입니다.", tag: "pop", top: 12 },
   { tool: "bump", ind: "sp_pop_65up_to_zs", title: "고령화, 한국의 순위 변화", desc: "65세 이상 인구 비중에서 한국과 주요국의 순위가 어떻게 달라졌는지 봅니다.", tag: "pop", isos: K5 },
