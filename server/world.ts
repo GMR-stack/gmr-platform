@@ -57,6 +57,15 @@ const CSS = `<style>
 .wd-sr div{padding:10px 14px;cursor:pointer;border-bottom:1px solid #f0f2f5;font-size:15px;font-weight:700}.wd-sr div:last-child{border:0}.wd-sr div:hover,.wd-sr div.hl{background:#f1f5fa}.wd-sr small{display:block;font-weight:500;color:#778;font-size:12.5px;margin-top:2px}
 .wd-picks{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}.wd-picks button{padding:7px 13px;border-radius:99px;border:1.5px solid #d6dde5;background:#fff;font:inherit;font-size:14px;font-weight:700;color:#445;cursor:pointer}.wd-picks button:hover{border-color:#17324a}.wd-picks button.on{background:#17324a;border-color:#17324a;color:#fff}
 @media(max-width:700px){.wd-picks{flex-wrap:nowrap;overflow-x:auto;padding-bottom:8px;margin-right:-20px;-webkit-overflow-scrolling:touch}.wd-picks button{flex:0 0 auto}.wd{padding:16px 16px 56px}.wd-find{margin:10px 0 8px}}
+.rk-wrap{max-width:1000px;margin:0 auto;padding:22px 20px 64px}.rk-wrap h1{margin:4px 0 6px}
+.rk-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0}.rk-sum div{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}.rk-sum b{display:block;font-size:26px;letter-spacing:-.5px}.rk-sum span{font-size:13px;color:var(--sub)}
+.rk-bar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin:14px 0}.rk-bar select,.rk-bar input{padding:9px 12px;border:1px solid #cfd6de;border-radius:10px;font-size:15px;background:#fff;font-weight:700;max-width:100%}.rk-bar input{min-width:190px}
+.rk-row{display:grid;grid-template-columns:minmax(0,1fr) 150px 130px;gap:8px 14px;align-items:center;padding:12px 4px;border-bottom:1px solid #eef1f4;text-decoration:none;color:inherit}.rk-row:hover{background:#f6f9fc}
+.rk-n{font-weight:700;font-size:15px;line-height:1.4}.rk-n small{display:block;font-weight:500;color:var(--sub);font-size:12.5px;margin-top:1px}
+.rk-v{font-variant-numeric:tabular-nums;font-weight:700;text-align:right;font-size:15px}.rk-v small{font-weight:500;color:var(--sub)}
+.rk-r{font-weight:800;font-size:16px}.rk-r small{display:block;font-weight:500;color:var(--sub);font-size:12px}
+.rk-t{grid-column:1/-1;height:6px;border-radius:3px;background:#e9eef4;position:relative}.rk-t i{position:absolute;top:-3px;width:12px;height:12px;border-radius:50%;background:#e0a800;border:2px solid #fff;box-shadow:0 0 0 1px #8a6a00;transform:translateX(-6px)}
+@media(max-width:700px){.rk-row{grid-template-columns:1fr 100px}.rk-v{grid-column:1;text-align:left}.rk-r{grid-row:1;grid-column:2;text-align:right}}
 .wd-note{max-width:760px;margin:30px auto 0}.wd-src{font-size:12px;line-height:1.6;color:#8a94a0;margin:10px 0 0}
 </style>`;
 
@@ -263,7 +272,7 @@ function drawPicks(){
   var h="";PICKS.forEach(function(p){if(IMAP[p[0]])h+='<button type="button" data-pick="'+p[0]+'" class="'+(p[0]===st.ind?"on":"")+'">'+p[1]+'</button>';});
   g("picks").innerHTML=h;
 }
-function chooseInd(id){var x=IMAP[id];if(!x)return;st.year=null;g("cat").value=x.cat;fillInds(x.cat);g("ind").value=id;useInd(id);}
+function chooseInd(id,yr){var x=IMAP[id];if(!x)return;st.year=yr||null;g("cat").value=x.cat;fillInds(x.cat);g("ind").value=id;useInd(id);}
 function normS(t){return String(t||"").toLowerCase().replace(/[\s·()\-]/g,"");}
 function searchInd(q){
   var toks=String(q||"").toLowerCase().split(/\s+/).filter(Boolean).map(normS);if(!toks.length)return[];
@@ -311,8 +320,36 @@ function wire(){
   g("side").addEventListener("click",function(ev){var t=ev.target;if(t.id==="mkbase"){setBase(st.sel);return;}if(t.id==="clr"){clearSel();return;}if(t.id==="more"){st.all=true;side();return;}if(t.id==="less"){st.all=false;side();return;}var li=t.closest&&t.closest("li[data-iso]");if(li)select(li.getAttribute("data-iso"),true);});
 }
 Promise.all([fetch("/world/geo.json").then(function(r){return r.json();}),fetch("/world/index.json").then(function(r){return r.json();}),fetch("/world/ind/hdi.json").then(function(r){return r.json();})]).then(function(a){
-  GEO=a[0];DATA=a[1];DATA.data={hdi:a[2].data};fillControls();drawPicks();wireFind();init();wire();fillYears();paint();g("ld").style.display="none";
+  GEO=a[0];DATA=a[1];DATA.data={hdi:a[2].data};fillControls();drawPicks();wireFind();init();wire();fillYears();paint();g("ld").style.display="none";var hm=/ind=([a-z0-9_]+)(?:&y=([0-9]{4}))?/.exec(location.hash||"");if(hm&&IMAP[hm[1]])chooseInd(hm[1],hm[2]);
 }).catch(function(){g("ld").textContent="지도를 불러오지 못했습니다. 새로고침해 주세요.";});
+})();
+`;
+
+
+const RANK_JS = `
+(function(){
+var R=__DATA__;var st={g:"all",cat:"all",q:"",asc:true};
+function g(i){return document.getElementById(i);}
+function f(v,d){return Number(v).toLocaleString("ko-KR",{minimumFractionDigits:d,maximumFractionDigits:d});}
+function uT(u){return u?(/^[0-9]/.test(u)?" ("+u+" 단위)":" "+u):"";}
+function grp(r){var p=r.k/r.n;if(r.k<=10)return"top";if(p<=0.3)return"hi";if(p>=0.7)return"lo";return"mid";}
+var GL={all:"전체",top:"세계 10위 안",hi:"값이 큰 쪽 30%",mid:"중간",lo:"값이 작은 쪽 30%"};
+function sumBox(){var c={top:0,hi:0,mid:0,lo:0,one:0,last:0};R.rows.forEach(function(r){c[grp(r)]++;if(r.k===1)c.one++;if(r.k===r.n)c.last++;});
+g("sum").innerHTML="<div><b>"+R.rows.length+"개</b><span>비교한 지표</span></div><div><b>"+c.one+"개</b><span>세계 1위인 지표</span></div><div><b>"+c.top+"개</b><span>10위 안에 드는 지표</span></div><div><b>"+c.mid+"개</b><span>중간권 지표</span></div><div><b>"+c.last+"개</b><span>가장 작은 지표</span></div>";}
+function draw(){
+var q=st.q.replace(/\\s/g,"");
+var L=R.rows.filter(function(r){return(st.g==="all"||grp(r)===st.g)&&(st.cat==="all"||r.c===st.cat)&&(!q||(r.t+r.m).replace(/\\s/g,"").indexOf(q)>=0);});
+L.sort(function(a,b){var x=a.k/a.n-b.k/b.n;return st.asc?x:-x;});
+g("cnt").textContent=L.length+"개 지표";
+g("list").innerHTML=L.map(function(r){
+ return"<a class='rk-row' href='/world#ind="+r.id+"&y="+r.y+"'><div class='rk-n'>"+r.m+"<small>"+(r.t!==r.m?r.t+" · ":"")+r.y+"년 · "+R.cats[r.c]+"</small></div><div class='rk-v'>"+f(r.v,r.d)+"<small>"+uT(r.u)+"</small></div><div class='rk-r'>"+r.n+"개국 중 "+r.k+"위<small>"+(r.k===1?"가장 큼":r.k===r.n?"가장 작음":"상위 "+Math.max(1,Math.round(r.k/r.n*100))+"%")+"</small></div><div class='rk-t'><i style='left:"+(r.n>1?(r.k-1)/(r.n-1)*100:0)+"%'></i></div></a>";}).join("")||"<p>조건에 맞는 지표가 없습니다.</p>";}
+g("grp").innerHTML=Object.keys(GL).map(function(k){return"<button type='button' data-g='"+k+"'"+(k==="all"?" class='on'":"")+">"+GL[k]+"</button>";}).join("");
+g("cat").innerHTML="<option value='all'>모든 분야</option>"+Object.keys(R.cats).map(function(k){return"<option value='"+k+"'>"+R.cats[k]+"</option>";}).join("");
+g("grp").addEventListener("click",function(e){var b=e.target.closest("button[data-g]");if(!b)return;st.g=b.getAttribute("data-g");[].forEach.call(g("grp").children,function(x){x.classList.toggle("on",x===b);});draw();});
+g("cat").onchange=function(){st.cat=this.value;draw();};
+g("q").oninput=function(){st.q=this.value;draw();};
+g("ord").onchange=function(){st.asc=this.value==="asc";draw();};
+sumBox();draw();
 })();
 `;
 
@@ -337,6 +374,39 @@ export function registerWorld(app: Express, h: WorldHelpers) {
     if (!body) return res.status(404).type("text/plain").send("지표 자료가 없습니다.");
     res.set("Cache-Control", "no-cache").type("application/json; charset=utf-8").send(body);
   });
+
+  let rankHtml = "";
+  const buildRank = () => {
+    if (rankHtml) return rankHtml;
+    const idx = JSON.parse(index || "{}");
+    const cy = new Date().getFullYear();
+    const rows: any[] = [];
+    for (const i of idx.indicators || []) {
+      let d: any; try { d = JSON.parse(fs.readFileSync(path.join(dir, "ind", `${i.id}.json`), "utf-8")).data; } catch { continue; }
+      const cnt: Record<string, number> = {}; let mx = 0;
+      for (const k in d) for (const y in d[k]) { cnt[y] = (cnt[y] || 0) + 1; if (cnt[y] > mx) mx = cnt[y]; }
+      const ys = Object.keys(cnt).filter((y) => +y <= cy && cnt[y] >= mx * 0.8).sort().reverse();
+      for (const y of ys) {
+        const kv = d["410"]?.[y]; if (typeof kv !== "number") continue;
+        let k = 1, n = 0; for (const c in d) { const v = d[c][y]; if (typeof v === "number") { n++; if (v > kv) k++; } }
+        if (n >= 60) rows.push({ id: i.id, m: i.name, t: i.tname, c: i.cat, u: i.unit || "", d: i.dec, y, v: kv, k, n });
+        break;
+      }
+    }
+    const data = JSON.stringify({ rows, cats: idx.cats || {} }).replace(/</g, "\\u003c");
+    rankHtml = `${CSS}<div class="rk-wrap"><h1>한국의 세계 순위표</h1><p class="meta">세계은행·UNDP 지표 ${rows.length}개에서 한국이 몇 번째로 큰 값인지 모았습니다. 순위가 높다고 늘 좋은 것은 아닙니다. 자살률·실업률·물가 상승률처럼 낮을수록 좋은 지표도 있어서, '값이 큰 순서'로만 매겼습니다. 항목을 누르면 세계 지도에서 한국과 다른 나라를 비교해 볼 수 있습니다.</p>
+<div class="rk-sum" id="sum"></div>
+<div class="rk-bar"><span class="wd-seg" id="grp"></span></div>
+<div class="rk-bar"><select id="cat" aria-label="분야"></select><input id="q" type="search" placeholder="지표 검색 (예: 출산, 소득)" aria-label="지표 검색" autocomplete="off"><select id="ord" aria-label="정렬"><option value="asc">값이 큰 순서</option><option value="desc">값이 작은 순서</option></select><span id="cnt" style="font-size:14px;color:#667"></span></div>
+<div id="list"></div>
+<p class="wd-src">출처: 세계은행(World Bank, 세계개발지표 WDI, CC BY 4.0), UNDP(인간개발보고서 자료, CC BY 3.0 IGO). 지표마다 자료가 충분한 가장 최근 해를 기준으로 하고, 비교 가능한 나라가 60개 미만인 지표는 뺐습니다. 순위는 GMR이 가공한 것으로, 세계은행·UNDP의 공식 입장이 아닙니다.</p></div>
+<script>${RANK_JS.replace("__DATA__", () => data)}</script>`;
+    return rankHtml;
+  };
+  app.get("/world/rank", (req, res, next) => {
+    if (h.skip(req)) return next();
+    h.send(res, 200, h.layout({ title: "한국의 세계 순위표 | GMR", description: "세계은행·UNDP 지표 수백 개에서 한국이 세계 몇 위인지 한눈에 모아 봅니다.", canonical: `${h.site}/world/rank`, body: buildRank(), wide: true }));
+  });
   app.get("/world", (req, res, next) => {
     if (h.skip(req)) return next();
     const body = `${CSS}<div class="wd"><h1>세계 지도로 보는 한국</h1><p class="meta">기준 나라(처음엔 한국)보다 값이 높은 나라는 빨강, 낮은 나라는 파랑으로 칠합니다. 나라를 누르면 자세히 볼 수 있고, '값 순위로 색칠'로 바꾸면 기준 나라 없이 전체 순위로 칠합니다.</p>
@@ -353,7 +423,7 @@ export function registerWorld(app: Express, h: WorldHelpers) {
 <div id="ld" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#667;font-weight:700;background:#f3f7fb">지도를 불러오는 중…</div></div>
 <div class="wd-leg" id="leg"></div><div class="wd-sum" id="sum"></div></div>
 <aside class="wd-side" id="side" aria-live="polite"></aside></div>
-<div class="wd-note"><p class="meta">지도에서 보이지 않는 작은 나라는 위의 '나라 찾기'에서 고를 수 있습니다. 휠이나 두 손가락으로 확대하고 끌어서 옮길 수 있습니다.</p><p class="wd-src">출처: 세계은행(World Bank, 세계개발지표 WDI, CC BY 4.0), UNDP(인간개발보고서 자료, CC BY 3.0 IGO). 순위·색칠·기준 나라 비교는 GMR이 가공한 것으로, 세계은행·UNDP의 공식 입장이 아닙니다.</p></div></div>
+<div class="wd-note"><p class="meta">지도에서 보이지 않는 작은 나라는 위의 '나라 찾기'에서 고를 수 있습니다. 휠이나 두 손가락으로 확대하고 끌어서 옮길 수 있습니다.</p><p class="meta"><a href="/world/rank">한국의 세계 순위표 보기 →</a></p><p class="wd-src">출처: 세계은행(World Bank, 세계개발지표 WDI, CC BY 4.0), UNDP(인간개발보고서 자료, CC BY 3.0 IGO). 순위·색칠·기준 나라 비교는 GMR이 가공한 것으로, 세계은행·UNDP의 공식 입장이 아닙니다.</p></div></div>
 <script>${PAGE_JS}</script>`;
     h.send(res, 200, h.layout({ title: "세계 지도로 보는 한국 | GMR", description: "인간개발지수·기대수명·교육기간·소득을 세계 지도에 색으로 칠하고, 한국을 기준으로 높은 나라와 낮은 나라를 비교해 봅니다.", canonical: `${h.site}/world`, body, wide: true }));
   });
