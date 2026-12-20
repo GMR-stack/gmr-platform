@@ -99,12 +99,13 @@ function foot(x,W,H,pad,I,vert,dark,extra){
 }
 `;
 const PLAYER = String.raw`var T=0,playing=false,last=0,rec=null;
+function settle(k){frame();if(k>0&&!playing)requestAnimationFrame(function(){settle(k-1);});}
 function fmtT(v){v=Math.max(0,Math.round(v));return Math.floor(v/60)+":"+("0"+v%60).slice(-2);}
-function tmTxt(){var d=g("dur");if(!d||!YS.length)return;var tot=(YS.length-1)*st.sec+1.4;d.textContent=fmtT(Math.min(T*st.sec,tot))+" / "+fmtT(tot)+" (영상 길이)";}
+function tmTxt(){var d=g("dur");if(!d||!YS.length)return;var tot=(YS.length-1)*st.sec+2.7;d.textContent=fmtT(Math.min(T*st.sec,tot))+" / "+fmtT(tot)+" (영상 길이)";}
 function pTick(ts){
   if(!playing)return;
   var dt=last?(ts-last)/1000:0;last=ts;T+=dt/st.sec;tmTxt();
-  if(T>=YS.length-1){T=YS.length-1;frame();playing=false;g("play").textContent="▶ 다시 재생";if(AUD){try{var gp=AUD.gn.gain,t0=AUD.ctx.currentTime;gp.cancelScheduledValues(t0);gp.setValueAtTime(gp.value,t0);gp.linearRampToValueAtTime(0.0001,t0+1.2);}catch(e){}}if(rec)setTimeout(finishRec,1400);return;}
+  if(T>=YS.length-1){T=YS.length-1;playing=false;settle(70);g("play").textContent="▶ 다시 재생";if(AUD){try{var gp=AUD.gn.gain,t0=AUD.ctx.currentTime+1.4;gp.cancelScheduledValues(t0);gp.setValueAtTime(Math.max(0.0001,gp.value),t0);gp.linearRampToValueAtTime(0.0001,t0+1.2);}catch(e){}}if(rec)setTimeout(finishRec,2700);return;}
   frame();requestAnimationFrame(pTick);
 }
 function pPlay(f0){if(f0||T>=YS.length-1){T=0;resetState();}playing=true;last=0;g("play").textContent="⏸ 일시정지";requestAnimationFrame(pTick);}
