@@ -140,7 +140,7 @@ function summary(){
   var ind=IND(),k=RK[st.base],h="";
   if(st.mode==="compare"&&BV!=null&&SCALE){
     var eqn=T.length-1-SCALE.nh-SCALE.nl;
-    h='<b>'+name(st.base)+'</b>('+fmt(BV)+uTxt(ind)+')보다 높은 나라 <b style="color:#c9392a">'+SCALE.nh+'개</b>, 낮은 나라 <b style="color:#2f63c4">'+SCALE.nl+'개</b>, 비슷한 나라 '+eqn+'개 · '+st.year+'년 '+lbl(ind);
+    h='<b>'+name(st.base)+'</b>('+fmt(BV)+uTxt(ind)+')보다 높은 나라 <b style="color:#c9392a">'+SCALE.nh+'개</b>, 낮은 나라 <b style="color:#2f63c4">'+SCALE.nl+'개</b>, 비슷한 나라(±2% 이내) '+eqn+'개 · 전체 '+T.length+'개국 중 <b>'+(k?k.rank+'위':'-')+'</b> · '+st.year+'년 '+lbl(ind);
   }else if(k){
     h='<b>'+name(st.base)+'</b>은(는) '+st.year+'년 '+lbl(ind)+' <b>'+T.length+'개국 중 '+k.rank+'위</b> ('+fmt(k.v)+uTxt(ind)+')';
   }
