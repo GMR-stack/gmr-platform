@@ -84,20 +84,50 @@ const PLAYER = String.raw`var T=0,playing=false,last=0,rec=null;
 function pTick(ts){
   if(!playing)return;
   var dt=last?(ts-last)/1000:0;last=ts;T+=dt/st.sec;
-  if(T>=YS.length-1){T=YS.length-1;frame();playing=false;g("play").textContent="▶ 다시 재생";if(rec)setTimeout(finishRec,1400);return;}
+  if(T>=YS.length-1){T=YS.length-1;frame();playing=false;g("play").textContent="▶ 다시 재생";if(AUD){try{var gp=AUD.gn.gain,t0=AUD.ctx.currentTime;gp.cancelScheduledValues(t0);gp.setValueAtTime(gp.value,t0);gp.linearRampToValueAtTime(0.0001,t0+1.2);}catch(e){}}if(rec)setTimeout(finishRec,1400);return;}
   frame();requestAnimationFrame(pTick);
 }
 function pPlay(f0){if(f0||T>=YS.length-1){T=0;resetState();}playing=true;last=0;g("play").textContent="⏸ 일시정지";requestAnimationFrame(pTick);}
 function pPause(){playing=false;g("play").textContent="▶ 재생";}
 function finishRec(){if(rec){var r=rec;rec=null;r.stop();}g("rec").disabled=false;g("rec").textContent="🎬 영상 저장";}
+var AUD=null,BGM={file:null,on:false,vol:0.25};
+function idb(cb){try{var r=indexedDB.open("gmr-world",1);r.onupgradeneeded=function(){r.result.createObjectStore("kv");};r.onsuccess=function(){cb(r.result);};r.onerror=function(){cb(null);};}catch(e){cb(null);}}
+function idbGet(k,cb){idb(function(db){if(!db)return cb(null);var q=db.transaction("kv").objectStore("kv").get(k);q.onsuccess=function(){cb(q.result||null);};q.onerror=function(){cb(null);};});}
+function idbSet(k,v,cb){idb(function(db){if(!db){if(cb)cb();return;}var t=db.transaction("kv","readwrite");if(v===null)t.objectStore("kv").delete(k);else t.objectStore("kv").put(v,k);t.oncomplete=function(){if(cb)cb();};});}
+function musUI(){g("musn").textContent=BGM.file?("저장된 음악: "+(BGM.file.name||"음악 파일")):"저장된 음악이 없습니다.";g("muson").checked=BGM.on&&!!BGM.file;g("muson").disabled=!BGM.file;g("musv").value=String(Math.round(BGM.vol*100));}
+function wireMusic(){
+  if(!g("musf"))return;
+  try{BGM.vol=Number(localStorage.getItem("gmr-bgm-vol")||"0.25");BGM.on=localStorage.getItem("gmr-bgm-on")==="1";}catch(e){}
+  idbGet("bgm",function(f){BGM.file=f;musUI();});musUI();
+  g("musf").onchange=function(){var f=this.files&&this.files[0];if(!f)return;BGM.file=f;BGM.on=true;try{localStorage.setItem("gmr-bgm-on","1");}catch(e){}idbSet("bgm",f,musUI);musUI();};
+  g("muson").onchange=function(){BGM.on=this.checked;try{localStorage.setItem("gmr-bgm-on",BGM.on?"1":"0");}catch(e){}};
+  g("musv").oninput=function(){BGM.vol=Number(this.value)/100;try{localStorage.setItem("gmr-bgm-vol",String(BGM.vol));}catch(e){}};
+  g("musx").onclick=function(){BGM.file=null;BGM.on=false;idbSet("bgm",null,musUI);g("musf").value="";musUI();};
+}
 function startRec(){
   if(!window.MediaRecorder||!g("cv").captureStream){alert("이 브라우저는 영상 저장을 지원하지 않습니다. 크롬이나 엣지에서 열어 주세요.");return;}
-  var types=["video/mp4;codecs=avc1.640028","video/mp4;codecs=avc1","video/mp4","video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"],mt="";for(var i=0;i<types.length;i++){if(MediaRecorder.isTypeSupported(types[i])){mt=types[i];break;}}
-  var stream=g("cv").captureStream(30),chunks=[];
-  rec=new MediaRecorder(stream,mt?{mimeType:mt,videoBitsPerSecond:8000000}:{});
-  rec.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data);};
-  var isMp4=/mp4/.test(mt);rec.onstop=function(){dlBlob(new Blob(chunks,{type:isMp4?"video/mp4":"video/webm"}),"gmr-"+PAGE+"-"+st.id+(isMp4?".mp4":".webm"));};
-  g("rec").disabled=true;g("rec").textContent="녹화 중… 끝날 때까지 기다려 주세요";rec.start();pPlay(true);
+  g("rec").disabled=true;g("rec").textContent="준비 중…";
+  if(BGM.on&&BGM.file){
+    var ctx;try{ctx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){ctx=null;}
+    if(ctx){BGM.file.arrayBuffer().then(function(ab){return ctx.decodeAudioData(ab);}).then(function(buf){go(ctx,buf);}).catch(function(){alert("음악 파일을 읽지 못해 음악 없이 저장합니다. 다른 음악 파일(MP3)을 골라 주세요.");go(null,null);});return;}
+  }
+  go(null,null);
+  function go(ctx,buf){
+    var withA=!!(ctx&&buf);
+    var types=withA?["video/mp4;codecs=avc1.640028,mp4a.40.2","video/mp4;codecs=avc1,mp4a.40.2","video/mp4","video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"]:["video/mp4;codecs=avc1.640028","video/mp4;codecs=avc1","video/mp4","video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"],mt="";
+    for(var i=0;i<types.length;i++){if(MediaRecorder.isTypeSupported(types[i])){mt=types[i];break;}}
+    var stream=g("cv").captureStream(30),chunks=[];
+    if(withA){
+      var dest=ctx.createMediaStreamDestination(),src=ctx.createBufferSource(),gn=ctx.createGain();
+      src.buffer=buf;src.loop=true;gn.gain.setValueAtTime(0.0001,ctx.currentTime);gn.gain.linearRampToValueAtTime(Math.max(0.01,BGM.vol),ctx.currentTime+1);
+      src.connect(gn);gn.connect(dest);stream.addTrack(dest.stream.getAudioTracks()[0]);src.start();AUD={ctx:ctx,src:src,gn:gn};
+    }
+    rec=new MediaRecorder(stream,mt?{mimeType:mt,videoBitsPerSecond:8000000}:{});
+    rec.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data);};
+    var isMp4=/mp4/.test(mt);
+    rec.onstop=function(){if(AUD){try{AUD.src.stop();AUD.ctx.close();}catch(e){}AUD=null;}dlBlob(new Blob(chunks,{type:isMp4?"video/mp4":"video/webm"}),"gmr-"+PAGE+"-"+st.id+(isMp4?".mp4":".webm"));};
+    g("rec").textContent="녹화 중… 끝날 때까지 기다려 주세요";rec.start();pPlay(true);
+  }
 }
 function wirePlayer(){
   g("play").onclick=function(){if(playing)pPause();else pPlay(false);};
@@ -109,7 +139,7 @@ function wirePlayer(){
   g("ttl").oninput=function(){st.ttl=this.value;frame();};
   g("sub").oninput=function(){st.sub=this.value;frame();};
   g("nos").onchange=function(){st.noSmall=this.checked;resetState();if(window.onOpt)onOpt();frame();};
-  g("rec").onclick=startRec;
+  g("rec").onclick=startRec;wireMusic();
   g("save").onclick=function(){g("cv").toBlob(function(b){dlBlob(b,"gmr-"+PAGE+"-"+st.id+"-"+YS[Math.min(YS.length-1,Math.round(T))]+".png");});};
 }
 function applyCommon(h){
@@ -501,6 +531,7 @@ const OPTS = `<div class="st-f"><label>화면 비율</label><select id="ratio"><
 <div class="st-f"><label>영상 언어</label><select id="lang"><option value="ko">한국어</option><option value="en">English</option></select></div>
 <div class="st-f"><label>배경</label><select id="theme"><option value="light">밝은 배경</option><option value="dark">어두운 배경</option></select></div>`;
 const SMALL = `<div class="st-f"><label class="chk"><input id="nos" type="checkbox" checked>인구 100만 명 미만 나라 빼기</label></div>`;
+const MUSIC = `<div class="st-f"><label>배경음악 (내 컴퓨터의 음악 파일)</label><input id="musf" type="file" accept="audio/*"><div class="cr-note" id="musn"></div><label class="chk"><input id="muson" type="checkbox">영상 저장 때 음악 넣기</label><label style="margin-top:8px">음악 볼륨<input id="musv" type="range" min="5" max="100" value="25"></label><button type="button" class="cr-btn o" id="musx" style="margin-top:6px">저장된 음악 지우기</button><div class="cr-note">음악은 이 브라우저에만 저장되고 서버로 보내지지 않습니다. 저작권이 해결된 음악만 쓰세요.</div></div>`;
 const SPEED = `<div class="st-f"><label>재생 속도</label><select id="spd"><option value="0.8">보통</option><option value="1.3">느리게</option><option value="0.5">빠르게</option></select></div>`;
 const PLAYBAR = `<div class="st-bar"><button type="button" class="cr-btn" id="play">▶ 재생</button><button type="button" class="cr-btn o" id="rst">⏮ 처음으로</button><input type="range" id="sl" min="0" max="100" value="0" aria-label="연도"><b id="yl"></b><button type="button" class="cr-btn o" id="save">📷 현재 화면 저장</button><button type="button" class="cr-btn" id="rec">🎬 영상 저장</button></div>`;
 const WARN = `<div class="cr-warn" id="warn">이 지표는 연도별 자료가 부족해서 만들 수 없습니다. 다른 지표를 골라 주세요.</div>`;
@@ -530,17 +561,17 @@ export function registerWorldCreator(app: Express, h: WorldHelpers) {
       COMPARE));
   page("/world/race", "순위 경주 만들기", "세계은행·UNDP 지표의 상위 나라가 해마다 어떻게 바뀌는지 국기가 붙은 막대 경주로 보고 영상으로 저장합니다.",
     studio("r", "순위 경주", "지표를 고르면 상위 나라들이 해마다 순위를 바꾸는 막대 경주가 재생됩니다. 영상으로 바로 저장해 쇼츠·릴스에 쓰세요.",
-      `${FIND}<div class="st-f"><label>보기 방식</label><select id="mode"><option value="top">상위 나라 순위 경주</option><option value="pick">나라 직접 고르기 (4~8개국 권장)</option></select></div><div id="topbox" class="st-f"><label>보여줄 나라 수</label><select id="top"><option value="10">상위 10개국</option><option value="8">상위 8개국</option><option value="12">상위 12개국</option><option value="15">상위 15개국</option></select></div><div id="pickbox">${CHIPS}<div class="pre" id="presets"><button type="button" data-p="410,392,156,840,276">한·일·중·미·독</button><button type="button" data-p="410,392,156,158,344,702">동아시아 6곳</button><button type="button" data-p="410,156,356,76,643,710">한국과 신흥국</button></div></div>${TEXTS}${OPTS}${SPEED}${SMALL}`,
+      `${FIND}<div class="st-f"><label>보기 방식</label><select id="mode"><option value="top">상위 나라 순위 경주</option><option value="pick">나라 직접 고르기 (4~8개국 권장)</option></select></div><div id="topbox" class="st-f"><label>보여줄 나라 수</label><select id="top"><option value="10">상위 10개국</option><option value="8">상위 8개국</option><option value="12">상위 12개국</option><option value="15">상위 15개국</option></select></div><div id="pickbox">${CHIPS}<div class="pre" id="presets"><button type="button" data-p="410,392,156,840,276">한·일·중·미·독</button><button type="button" data-p="410,392,156,158,344,702">동아시아 6곳</button><button type="button" data-p="410,156,356,76,643,710">한국과 신흥국</button></div></div>${TEXTS}${OPTS}${SPEED}${MUSIC}${SMALL}`,
       `${WARN}<div id="stage">${PLAYBAR}<div class="st-stage"><canvas id="cv" width="1080" height="1920" class="r-tall"></canvas></div>${NOTE_VIDEO}</div>`,
       `${PLAYER}\n${RACE}`));
   page("/world/bump", "순위 변화 선 만들기", "나라 몇 개의 세계 순위가 해마다 어떻게 오르내렸는지 국기가 붙은 선으로 그려 영상으로 저장합니다.",
     studio("b", "순위 변화 선", "나라를 고르면 선택한 지표의 세계 순위가 해마다 오르내리는 모습이 선으로 그려집니다. 위쪽이 높은 순위입니다.",
-      `${FIND}${CHIPS}<div class="pre" id="presets"><button type="button" data-p="410,392,156,840,276">한·일·중·미·독</button><button type="button" data-p="410,392,156">한·일·중</button><button type="button" data-p="410,156,356,76,643">한국과 신흥국</button></div>${TEXTS}${OPTS}${SPEED}${SMALL}`,
+      `${FIND}${CHIPS}<div class="pre" id="presets"><button type="button" data-p="410,392,156,840,276">한·일·중·미·독</button><button type="button" data-p="410,392,156">한·일·중</button><button type="button" data-p="410,156,356,76,643">한국과 신흥국</button></div>${TEXTS}${OPTS}${SPEED}${MUSIC}${SMALL}`,
       `${WARN}<div id="stage">${PLAYBAR}<div class="st-stage"><canvas id="cv" width="1080" height="1920" class="r-tall"></canvas></div>${NOTE_VIDEO}</div>`,
       `${PLAYER}\n${BUMP}`));
   page("/world/motion", "움직이는 세계 지도 만들기", "세계은행·UNDP 지표가 해마다 어떻게 변하는지 세계 지도 색이 움직이는 영상으로 만들어 저장합니다.",
     studio("m", "움직이는 세계 지도", "지표를 고르면 해마다 나라 색이 바뀌는 세계 지도가 재생됩니다. 대륙을 골라 크게 확대할 수 있고, 한국은 검은 테두리로 표시됩니다.",
-      `${FIND}<div class="st-f"><label>지도 범위</label><select id="reg"><option value="world">세계 전체</option><option value="asia">아시아</option><option value="mideast">중동</option><option value="europe">유럽</option><option value="africa">아프리카</option><option value="namerica">북·중미</option><option value="samerica">남미</option><option value="eurafrica">유라시아·아프리카</option><option value="americas">아메리카 전체</option><option value="oceania">오세아니아</option></select></div>${TEXTS}${OPTS}${SPEED}${SMALL}`,
+      `${FIND}<div class="st-f"><label>지도 범위</label><select id="reg"><option value="world">세계 전체</option><option value="asia">아시아</option><option value="mideast">중동</option><option value="europe">유럽</option><option value="africa">아프리카</option><option value="namerica">북·중미</option><option value="samerica">남미</option><option value="eurafrica">유라시아·아프리카</option><option value="americas">아메리카 전체</option><option value="oceania">오세아니아</option></select></div>${TEXTS}${OPTS}${SPEED}${MUSIC}${SMALL}`,
       `${WARN}<div id="stage">${PLAYBAR}<div class="st-stage"><canvas id="cv" width="1080" height="1920" class="r-tall"></canvas></div>${NOTE_VIDEO}</div>`,
       `${PLAYER}\n${MOTION}`));
 
