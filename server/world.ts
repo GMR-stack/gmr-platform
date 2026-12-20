@@ -66,6 +66,14 @@ const CSS = `<style>
 .rk-r{font-weight:800;font-size:16px}.rk-r small{display:block;font-weight:500;color:var(--sub);font-size:12px}
 .rk-t{grid-column:1/-1;height:6px;border-radius:3px;background:#e9eef4;position:relative}.rk-t i{position:absolute;top:-3px;width:12px;height:12px;border-radius:50%;background:#e0a800;border:2px solid #fff;box-shadow:0 0 0 1px #8a6a00;transform:translateX(-6px)}
 @media(max-width:700px){.rk-row{grid-template-columns:1fr 100px}.rk-v{grid-column:1;text-align:left}.rk-r{grid-row:1;grid-column:2;text-align:right}}
+.wd-tools{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}.wd-tools button{padding:9px 14px;border-radius:10px;border:1.5px solid #cfd6de;background:#fff;font:inherit;font-size:14px;font-weight:700;color:#17324a;cursor:pointer}.wd-tools button:hover{border-color:#17324a}
+.wd-vbar,.wd-vt,.wd-vsrc{display:none}.wd.vm .wd-vsrc{display:block;font-size:11px;color:#8a94a0;margin-top:6px;text-align:center}
+body.wd-vm .hd,body.wd-vm footer{display:none}body.wd-vm{background:#e9edf2}
+.wd.vm{width:min(100%,calc((100vh - 20px)*9/16));max-width:none;height:calc(100vh - 20px);margin:10px auto;padding:14px 14px 10px;background:#fff;border-radius:14px;overflow:hidden;box-sizing:border-box;display:flex;flex-direction:column}
+.wd.vm>h1,.wd.vm>p.meta,.wd.vm>.wd-find,.wd.vm>.wd-picks,.wd.vm>.wd-bar,.wd.vm>.wd-how,.wd.vm>.wd-tools,.wd.vm>.wd-note,.wd.vm .wd-zoom,.wd.vm #more{display:none}
+.wd.vm .wd-vbar{display:block}.wd.vm .wd-vbar button{padding:5px 10px;border:1px solid #cfd6de;border-radius:8px;background:#fff;font:inherit;font-size:12px;font-weight:700;color:#667;cursor:pointer}
+.wd.vm .wd-vt{display:block;margin:6px 0 8px;font-size:21px;line-height:1.35;color:#17324a}.wd.vm .wd-vt span{display:block;font-size:13px;color:#667;font-weight:600;margin-top:2px}
+.wd.vm .wd-app{display:block;flex:1;min-height:0;overflow:hidden}.wd.vm .wd-side{position:static;border:0;padding:6px 2px 0;border-radius:0}.wd.vm .wd-side h2{display:none}.wd.vm .wd-list li:nth-child(n+6):not(.me){display:none}.wd.vm .wd-side .sub{display:none}.wd.vm .wd-list{font-size:13.5px}.wd.vm .wd-list li{padding:3px 6px}.wd.vm .wd-leg{font-size:11.5px;gap:3px 10px;margin:6px 0 0}.wd.vm .wd-sum{font-size:12.5px;line-height:1.5;margin:6px 0 0}
 .wd-note{max-width:760px;margin:30px auto 0}.wd-src{font-size:12px;line-height:1.6;color:#8a94a0;margin:10px 0 0}
 </style>`;
 
@@ -134,7 +142,7 @@ function legend(){
       h+='<span><i style="background:'+NEUTRAL+'"></i>자료 없음</span>';
     }
   }
-  g("leg").innerHTML=h;
+  g("leg").innerHTML=h;g("vt").innerHTML="<b>"+st.year+"년 "+lbl(ind)+"</b>"+(st.mode==="compare"&&st.base?"<span>"+name(st.base)+" 기준 비교</span>":"<span>값 순위 5등분</span>");
 }
 function summary(){
   var ind=IND(),k=RK[st.base],h="";
@@ -319,8 +327,88 @@ function wire(){
   for(var i=0;i<mb.length;i++)mb[i].onclick=function(){var m=this.getAttribute("data-mode");if(m==="compare"){setBase(st.base||"410");}else{st.mode="value";for(var j=0;j<mb.length;j++)mb[j].classList.toggle("on",mb[j]===this);paint();}};
   g("side").addEventListener("click",function(ev){var t=ev.target;if(t.id==="mkbase"){setBase(st.sel);return;}if(t.id==="clr"){clearSel();return;}if(t.id==="more"){st.all=true;side();return;}if(t.id==="less"){st.all=false;side();return;}var li=t.closest&&t.closest("li[data-iso]");if(li)select(li.getAttribute("data-iso"),true);});
 }
+function eun(n){var c=n.charCodeAt(n.length-1);return n+((c>=44032&&c<=55203&&(c-44032)%28!==0)?"은":"는");}
+function srcName(i){return i.src==="undp"?"UNDP":"세계은행";}
+function plainSentence(){
+  var ind=IND(),r=RK[st.base],n=T.length,u=uTxt(ind).replace(/^ /,"");
+  if(st.mode==="compare"&&r){
+    var s=st.year+"년 "+lbl(ind)+" 기준 "+eun(name(st.base))+" "+fmt(r.v)+(u?" "+u:"")+"로 전 세계 "+n+"개국 중 "+r.rank+"위(상위 "+(r.rank/n*100).toFixed(1)+"%)입니다. ";
+    s+=r.rank===1?"세계에서 가장 높습니다. ":"이보다 높은 나라는 "+(r.rank-1)+"개국입니다. ";
+    return s+"(자료: "+srcName(ind)+", GMR 가공)";
+  }
+  var t=T.slice(0,3).map(function(x){return name(x.iso)+"("+fmt(x.v)+")";}).join(", ");
+  return st.year+"년 "+lbl(ind)+" 값이 가장 높은 나라는 "+t+" 순입니다. 비교 대상은 "+n+"개국입니다. (자료: "+srcName(ind)+", GMR 가공)";
+}
+function cutSrc(t){var i=t.indexOf(" (자료:");return i>0?t.slice(0,i):t;}
+function wrapT(x,t,px,py,w,lh){var ws=String(t).split(" "),l="",yy=py;ws.forEach(function(wd){var tt=l?l+" "+wd:wd;if(x.measureText(tt).width>w&&l){x.fillText(l,px,yy);l=wd;yy+=lh;}else l=tt;});x.fillText(l,px,yy);return yy+lh;}
+function cutT(x,t,w){t=String(t);while(t.length>1&&x.measureText(t).width>w)t=t.slice(0,-1);return t;}
+function saveCard(){
+  var vert=document.querySelector(".wd").classList.contains("vm"),ind=IND();
+  var W=vert?1080:1600,H=vert?1920:1000,pad=vert?60:56,F='"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif';
+  var cv=document.createElement("canvas");cv.width=W;cv.height=H;var x=cv.getContext("2d");
+  x.fillStyle="#fff";x.fillRect(0,0,W,H);x.textBaseline="alphabetic";
+  x.fillStyle="#17324a";x.font="800 "+(vert?58:44)+"px "+F;
+  var y=wrapT(x,st.year+"년 "+lbl(ind),pad,pad+(vert?64:34),W-2*pad,vert?70:54);
+  x.font="600 "+(vert?30:24)+"px "+F;x.fillStyle="#556";
+  var basis=st.mode==="compare"&&st.base?name(st.base)+" 기준 · 빨강은 더 높은 나라, 파랑은 더 낮은 나라"+(uTxt(ind)?" · 단위"+uTxt(ind):""):"값 순위 5등분 · 빨강일수록 높고 파랑일수록 낮음"+(uTxt(ind)?" · 단위"+uTxt(ind):"");
+  y=wrapT(x,basis,pad,y,W-2*pad,vert?40:32);
+  var mw=vert?W-2*pad:1000,mh=mw*H0/W0,mx=pad,my=y+6;
+  var clone=g("mapg").cloneNode(true);var tx=clone.querySelectorAll("text");for(var i=0;i<tx.length;i++)tx[i].parentNode.removeChild(tx[i]);
+  clone.setAttribute("transform","translate("+view.x+" "+view.y+") scale("+view.k+")");
+  var svgs='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W0+' '+H0+'" width="'+(mw*2)+'" height="'+(mh*2)+'"><style>path{stroke:#fff;stroke-width:.5;vector-effect:non-scaling-stroke}path.sel,path.base{stroke:#111;stroke-width:1.3}</style><rect width="'+W0+'" height="'+H0+'" fill="#f3f7fb"/>'+new XMLSerializer().serializeToString(clone)+'</svg>';
+  var img=new Image();
+  img.onload=function(){
+    x.drawImage(img,mx,my,mw,mh);
+    var ly=my+mh+36,lx=pad,maxX=vert?W-pad:pad+mw;
+    x.font="500 "+(vert?25:21)+"px "+F;
+    var sp=document.querySelectorAll("#leg span");
+    for(var j=0;j<sp.length;j++){var tt=sp[j].textContent,col=sp[j].querySelector("i").style.backgroundColor,tw=x.measureText(tt).width+36;
+      if(lx+tw>maxX&&lx>pad){lx=pad;ly+=vert?40:34;}
+      x.fillStyle=col;x.fillRect(lx,ly-(vert?19:16),24,14);x.fillStyle="#445";x.fillText(tt,lx+32,ly);lx+=tw+16;}
+    var ry,rx,rw;
+    if(vert){ry=ly+60;rx=pad;rw=W-2*pad;}else{ry=my+34;rx=pad+mw+44;rw=W-pad-rx;}
+    x.fillStyle="#17324a";x.font="800 "+(vert?34:27)+"px "+F;x.fillText("세계 순위 (값이 큰 순서)",rx,ry);
+    var rows=T.slice(0,5).map(function(r){return{r:r};});
+    [st.base,st.sel].forEach(function(iso){if(!iso)return;var r=RK[iso];if(r&&r.rank>5&&!rows.some(function(q){return q.r.iso===iso;}))rows.push({r:r,gap:true});});
+    var rh=vert?62:50,yy=ry+(vert?18:14);
+    rows.forEach(function(q,idx){
+      var r=q.r,hl=r.iso===st.base||r.iso===st.sel;
+      if(q.gap&&idx===5){x.fillStyle="#99a";x.font="700 "+(vert?30:24)+"px "+F;x.fillText("⋯",rx+10,yy+rh*0.55);yy+=rh*0.6;}
+      if(hl){x.fillStyle="#fff1c2";x.fillRect(rx-8,yy,rw+16,rh-6);}
+      var fs=vert?30:25;x.font="700 "+fs+"px "+F;x.fillStyle="#889";x.textAlign="right";x.fillText(r.rank,rx+44,yy+rh*0.6);
+      x.textAlign="left";x.fillStyle="#17324a";var vs=fmt(r.v),vw=x.measureText(vs).width;x.fillText(cutT(x,name(r.iso),rw-70-vw-16),rx+62,yy+rh*0.6);
+      x.textAlign="right";x.fillText(vs,rx+rw,yy+rh*0.6);x.textAlign="left";yy+=rh;
+    });
+    var by=vert?Math.max(yy+50,H-440):my+mh+36+(Math.ceil(sp.length/4)*34)+30;
+    x.fillStyle="#223";x.font="600 "+(vert?31:25)+"px "+F;
+    var ey=wrapT(x,cutSrc(plainSentence()),pad,vert?yy+60:Math.max(ly+56,by-30),vert?W-2*pad:pad+mw-pad,vert?46:36);
+    x.font="500 "+(vert?24:20)+"px "+F;x.fillStyle="#778";
+    x.fillText("출처: "+srcName(ind)+(ind.src==="undp"?"(인간개발보고서)":"(세계개발지표 WDI)")+", GMR 가공 · 세계은행·UNDP의 공식 입장이 아님",pad,H-pad-(vert?44:6));
+    x.textAlign="right";x.fillStyle="#17324a";x.font="800 "+(vert?30:26)+"px "+F;x.fillText("GMR · globalmarketradar.com/world",W-pad,H-pad-(vert?0:6));x.textAlign="left";
+    cv.toBlob(function(b){var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="gmr-world-"+st.ind+"-"+st.year+".png";document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);});
+  };
+  img.onerror=function(){alert("이미지를 만들지 못했습니다.");};
+  img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svgs);
+}
+function copySentence(btn){
+  var t=plainSentence();
+  function done(){var o=btn.textContent;btn.textContent="복사됨 ✓";setTimeout(function(){btn.textContent=o;},1600);}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,function(){fb();});}else fb();
+  function fb(){var a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();try{document.execCommand("copy");done();}catch(e){}a.remove();}
+}
+function setVert(on){
+  document.querySelector(".wd").classList.toggle("vm",on);document.body.classList.toggle("wd-vm",on);st.all=false;
+  if(on)window.scrollTo(0,0);side();
+}
+function wireTools(){
+  g("tsave").onclick=saveCard;
+  g("tcopy").onclick=function(){copySentence(this);};
+  g("tvert").onclick=function(){setVert(true);};
+  g("vx").onclick=function(){setVert(false);};
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")setVert(false);});
+}
 Promise.all([fetch("/world/geo.json").then(function(r){return r.json();}),fetch("/world/index.json").then(function(r){return r.json();}),fetch("/world/ind/hdi.json").then(function(r){return r.json();})]).then(function(a){
-  GEO=a[0];DATA=a[1];DATA.data={hdi:a[2].data};fillControls();drawPicks();wireFind();init();wire();fillYears();paint();g("ld").style.display="none";var hm=/ind=([a-z0-9_]+)(?:&y=([0-9]{4}))?/.exec(location.hash||"");if(hm&&IMAP[hm[1]])chooseInd(hm[1],hm[2]);
+  GEO=a[0];DATA=a[1];DATA.data={hdi:a[2].data};fillControls();drawPicks();wireFind();init();wire();wireTools();fillYears();paint();g("ld").style.display="none";var hm=/ind=([a-z0-9_]+)(?:&y=([0-9]{4}))?/.exec(location.hash||"");if(hm&&IMAP[hm[1]])chooseInd(hm[1],hm[2]);
 }).catch(function(){g("ld").textContent="지도를 불러오지 못했습니다. 새로고침해 주세요.";});
 })();
 `;
@@ -418,12 +506,15 @@ export function registerWorld(app: Express, h: WorldHelpers) {
 <datalist id="dl"></datalist>
 <span class="wd-cs"><input id="cs" list="dl" placeholder="나라 검색·보기" autocomplete="off" aria-label="나라 검색"> <button type="button" id="cx" aria-label="나라 선택 해제" title="선택 해제">✕</button></span></div>
 <p class="wd-how" id="how"></p>
+<div class="wd-tools"><button type="button" id="tsave" title="확대·이동한 지도 화면 그대로 저장됩니다">📷 이미지 저장</button><button type="button" id="tvert">📱 세로 영상용 보기</button><button type="button" id="tcopy">📋 요약 문장 복사</button></div>
+<div class="wd-vbar"><button type="button" id="vx">← 일반 화면으로</button></div><div class="wd-vt" id="vt"></div>
 <div class="wd-app"><div><div class="wd-map" id="mapbox"><svg id="svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="세계 지도"><g id="mapg"></g></svg>
 <div class="wd-zoom"><button type="button" id="zi" aria-label="확대">+</button><button type="button" id="zo" aria-label="축소">−</button><button type="button" id="zr" aria-label="처음 크기" style="font-size:13px">⟲</button></div><div class="wd-tip" id="tip"></div>
 <div id="ld" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#667;font-weight:700;background:#f3f7fb">지도를 불러오는 중…</div></div>
 <div class="wd-leg" id="leg"></div><div class="wd-sum" id="sum"></div></div>
 <aside class="wd-side" id="side" aria-live="polite"></aside></div>
-<div class="wd-note"><p class="meta">지도에서 보이지 않는 작은 나라는 위의 '나라 찾기'에서 고를 수 있습니다. 휠이나 두 손가락으로 확대하고 끌어서 옮길 수 있습니다.</p><p class="meta"><a href="/world/rank">한국의 세계 순위표 보기 →</a></p><p class="wd-src">출처: 세계은행(World Bank, 세계개발지표 WDI, CC BY 4.0), UNDP(인간개발보고서 자료, CC BY 3.0 IGO). 순위·색칠·기준 나라 비교는 GMR이 가공한 것으로, 세계은행·UNDP의 공식 입장이 아닙니다.</p></div></div>
+<div class="wd-vsrc">출처: 세계은행·UNDP, GMR 가공 · globalmarketradar.com/world</div>
+<div class="wd-note"><p class="meta">지도에서 보이지 않는 작은 나라는 위의 '나라 찾기'에서 고를 수 있습니다. 휠이나 두 손가락으로 확대하고 끌어서 옮길 수 있습니다.</p><p class="meta"><a href="/world/rank">한국의 세계 순위표 보기 →</a></p><p class="wd-src">영상·블로그·카드뉴스 등에 이 화면이나 저장한 이미지를 쓸 때는 '출처: 세계은행·UNDP, GMR 가공'을 함께 적어 주세요. 저장 이미지에는 이 출처가 이미 들어 있습니다. 이미지는 지금 보이는 지도 화면(확대·이동한 상태) 그대로 저장됩니다.</p><p class="wd-src">출처: 세계은행(World Bank, 세계개발지표 WDI, CC BY 4.0), UNDP(인간개발보고서 자료, CC BY 3.0 IGO). 순위·색칠·기준 나라 비교는 GMR이 가공한 것으로, 세계은행·UNDP의 공식 입장이 아닙니다.</p></div></div>
 <script>${PAGE_JS}</script>`;
     h.send(res, 200, h.layout({ title: "세계 지도로 보는 한국 | GMR", description: "인간개발지수·기대수명·교육기간·소득을 세계 지도에 색으로 칠하고, 한국을 기준으로 높은 나라와 낮은 나라를 비교해 봅니다.", canonical: `${h.site}/world`, body, wide: true }));
   });
