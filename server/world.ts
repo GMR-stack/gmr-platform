@@ -443,6 +443,8 @@ sumBox();draw();
 `;
 
 export function registerWorld(app: Express, h: WorldHelpers) {
+  // 운영에서는 자료 파일을 하루 동안 브라우저에 저장해 재방문을 빠르게 한다. 개발 서버는 바뀐 파일이 바로 보이도록 매번 새로 받는다.
+  const CACHE = process.env.NODE_ENV === "production" ? "public, max-age=86400" : "no-cache";
   const dir = path.resolve(process.cwd(), "world-data");
   const read = (f: string) => { try { return fs.readFileSync(path.join(dir, f), "utf-8"); } catch { return ""; } };
   const geo = read("geo.json"), index = read("index.json");
@@ -450,7 +452,7 @@ export function registerWorld(app: Express, h: WorldHelpers) {
   const serve = (body: string) => (req: Request, res: Response, next: () => void) => {
     if (h.skip(req)) return next();
     if (!body) return res.status(404).type("text/plain").send("자료 준비 중입니다.");
-    res.set("Cache-Control", "no-cache").type("application/json; charset=utf-8").send(body);
+    res.set("Cache-Control", CACHE).type("application/json; charset=utf-8").send(body);
   };
   registerWorldCreator(app, h);
   app.get("/world/geo.json", serve(geo));
@@ -462,7 +464,7 @@ export function registerWorld(app: Express, h: WorldHelpers) {
     let body = indCache.get(id);
     if (body === undefined) { try { body = fs.readFileSync(path.join(dir, "ind", `${id}.json`), "utf-8"); } catch { body = ""; } if (indCache.size < 400) indCache.set(id, body); }
     if (!body) return res.status(404).type("text/plain").send("지표 자료가 없습니다.");
-    res.set("Cache-Control", "no-cache").type("application/json; charset=utf-8").send(body);
+    res.set("Cache-Control", CACHE).type("application/json; charset=utf-8").send(body);
   });
 
   let rankHtml = "";
@@ -493,6 +495,7 @@ export function registerWorld(app: Express, h: WorldHelpers) {
 <script>${RANK_JS.replace("__DATA__", () => data)}</script>`;
     return rankHtml;
   };
+  if (process.env.NODE_ENV === "production") setTimeout(() => { try { buildRank(); } catch {} }, 20000);
   app.get("/world/rank", (req, res, next) => {
     if (h.skip(req)) return next();
     h.send(res, 200, h.layout({ title: "한국의 세계 순위표 | GMR", description: "세계은행·UNDP 지표 수백 개에서 한국이 세계 몇 위인지 한눈에 모아 봅니다.", canonical: `${h.site}/world/rank`, body: buildRank(), wide: true }));
