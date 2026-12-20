@@ -238,8 +238,7 @@ ${slice.length ? `<div class="il">${slice.map((x) => card(x, today)).join("")}</
     if (h.skip(req)) return next();
     const today = todayKst();
     const cards = AUDS.map((a) => {
-      const n = (audPool.get(a.slug) || []).filter((x) => !isClosed(x, today)).length;
-      return `<a class="item" href="/benefits/for/${a.slug}"><b>${esc(a.label)} 혜택 모음</b><p>${esc(a.intro.split(". ")[0])}.</p><span class="sm">${n.toLocaleString("ko-KR")}건</span></a>`;
+      return `<a class="item" href="/benefits/for/${a.slug}"><b>${esc(a.label)} 혜택 모음</b><p>${esc(a.intro.split(". ")[0])}.</p></a>`;
     }).join("");
     const body = `${css}<div class="bf"><h1>대상별 정부 혜택 모음</h1><p class="meta">${fetched ? esc(fetched) + " 기준 · " : ""}받을 수 있는 대상에 맞춰 혜택을 모아 봤습니다. 신청 자격과 금액은 공식 안내에서 다시 확인하세요.</p><div class="il">${cards}</div><p><a href="/benefits">조건으로 직접 찾기 →</a></p></div>`;
     h.send(res, 200, h.layout({ title: "대상별 정부 혜택 모음 | GMR", description: "청년, 신혼·임신·육아, 어르신, 장애인, 학생·청소년, 저소득·취약계층, 농어업인, 보훈, 한부모·다문화, 소상공인·창업 대상 정부 혜택과 지원사업을 대상별로 모았습니다.", canonical: `${h.site}/benefits/for`, body: `<div class="wrap">${body}</div>`, wide: true }));
@@ -278,7 +277,7 @@ ${slice.length ? `<div class="il">${slice.map((x) => card(x, today)).join("")}</
     const pth = `/benefits/for/${aud.slug}`;
     const optx = (v: string, cur: string, label: string) => `<option value="${esc(v)}"${v === cur ? " selected" : ""}>${esc(label)}</option>`;
     const regionSel = [optx("", regionQ, "전체 지역"), optx("전국", regionQ, "전국 공통만"), ...REGIONS.map((r) => optx(r, regionQ, `${r} (전국 공통 포함)`))].join("");
-    const fieldSel = [optx("", fieldQ, "모든 분야"), ...[...fieldCnt.entries()].sort((a, b) => b[1] - a[1]).map(([f, n]) => optx(f, fieldQ, `${f} (${n})`))].join("");
+    const fieldSel = [optx("", fieldQ, "모든 분야"), ...[...fieldCnt.entries()].sort((a, b) => b[1] - a[1]).map(([f]) => optx(f, fieldQ, f))].join("");
     const filtered = !!(regionQ || fieldQ);
     const body = `${css}<div class="bf"><a href="/benefits/for" style="font-size:15px;font-weight:600;color:var(--sub);text-decoration:none">← 대상별 모음</a><h1>${esc(aud.label)} 정부 혜택 모음</h1>
 <p class="meta">${fetched ? esc(fetched) + " 기준 · " : ""}신청기간이 끝난 혜택은 뺐습니다. 신청 자격과 금액은 반드시 공식 안내에서 다시 확인하세요.</p>${audLinks(aud.slug)}
@@ -286,7 +285,7 @@ ${slice.length ? `<div class="il">${slice.map((x) => card(x, today)).join("")}</
 <form class="f" method="get" action="${pth}" id="aff" style="max-width:760px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))"><select name="region" aria-label="지역">${regionSel}</select><select name="field" aria-label="분야">${fieldSel}</select>${filtered ? `<a href="${pth}" style="align-self:center;font-weight:700;font-size:14px">조건 지우기</a>` : ""}</form>
 <script>(function(){var f=document.getElementById("aff");if(f)f.addEventListener("change",function(){f.submit();});})();</script>
 ${!filtered && soon.length ? `<h2>마감이 가까운 혜택</h2><div class="il">${soon.map((x) => card(x, today)).join("")}</div>` : ""}
-<h2>${filtered ? "조건에 맞는 혜택" : "전체 혜택"} <span style="font-size:15px;color:var(--sub);font-weight:600">${sorted.length.toLocaleString("ko-KR")}건${regionQ && regionQ !== "전국" ? ` · ${esc(regionQ)}과 전국 공통` : ""}</span></h2>
+<h2>${filtered ? "조건에 맞는 혜택" : "전체 혜택"} ${regionQ && regionQ !== "전국" ? `<span style="font-size:15px;color:var(--sub);font-weight:600">${esc(regionQ)}과 전국 공통</span>` : ""}</h2>
 ${slice.length ? `<div class="il">${slice.map((x) => card(x, today)).join("")}</div>` : "<p>조건에 맞는 항목이 없습니다. 지역이나 분야를 바꿔 보세요.</p>"}${pager(base, p, pages, pth)}
 <div class="note">이 모음은 혜택의 이름·요약·대상에 위 낱말이 들어 있는지로 분류한 것이며 개별 자격 판정이 아닙니다. 나이·소득·거주지 같은 요건과 최신 내용은 각 혜택의 공식 안내에서 확인하세요.</div>
 <p><a href="/benefits${aud.slug === "small-business" ? "?tab=biz" : ""}">조건으로 직접 찾기 →</a></p></div>`;
