@@ -134,7 +134,7 @@ function layout(opts: { title: string; description: string; canonical: string; b
 <link rel="icon" href="/gmr-logo.jpg"><link rel="canonical" href="${opts.canonical}"><link rel="alternate" type="application/rss+xml" title="GMR 블로그" href="${BASE}/rss.xml">${opts.noindex ? '<meta name="robots" content="noindex">' : ""}
 <meta property="og:type" content="${opts.ogType || "website"}"><meta property="og:locale" content="ko_KR"><meta property="og:title" content="${t}"><meta property="og:description" content="${d}"><meta property="og:url" content="${opts.canonical}">
 <style>${CSS}</style>${ld}</head><body>
-<div class="hd"><div><a class="logo" href="/"><img src="/gmr-logo.jpg" alt="GMR" width="34" height="34">GMR</a><nav class="top"><a href="${BASE}">블로그</a><a href="/calc">계산기</a><a href="/benefits">혜택 찾기</a><a href="/world">세계 순위</a><a href="/#services">서비스</a><a href="/about">소개</a><a href="/contact">문의</a></nav></div></div>
+<div class="hd"><div><a class="logo" href="/"><img src="/gmr-logo.jpg" alt="GMR" width="34" height="34">GMR</a><nav class="top"><a href="${BASE}">블로그</a><a href="/calc">계산기</a><a href="/benefits">혜택 찾기</a><a href="/#services">서비스</a><a href="/about">소개</a><a href="/contact">문의</a></nav></div></div>
 ${opts.wide ? opts.body : `<main>${opts.body}</main>`}
 <footer><div class="wrap"><b>GMR</b> · Global Market Radar<br>글마다 확인한 날짜와 출처를 적습니다. 내용이 바뀌면 글을 고치거나 내립니다.<br><br><a href="/about">소개</a><a href="/contact">문의</a><a href="/privacy">개인정보처리방침</a><a href="/terms">이용약관</a></div></footer>
 </body></html>`;
