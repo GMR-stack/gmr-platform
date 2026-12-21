@@ -110,13 +110,40 @@ function tmTxt(){var d=g("dur");if(!d||!YS.length)return;var tot=(YS.length-1)*s
 function pTick(ts){
   if(!playing)return;
   var dt=last?(ts-last)/1000:0;last=ts;T+=dt/st.sec;tmTxt();
+  if(FX.armed&&T>=fxPt()){FX.armed=false;fxFire();}
   if(T>=YS.length-1){T=YS.length-1;playing=false;settle(70);g("play").textContent="▶ 다시 재생";if(AUD){try{var gp=AUD.gn.gain,t0=AUD.ctx.currentTime+1.4;gp.cancelScheduledValues(t0);gp.setValueAtTime(Math.max(0.0001,gp.value),t0);gp.linearRampToValueAtTime(0.0001,t0+1.2);}catch(e){}}if(rec)setTimeout(finishRec,2700);return;}
   frame();requestAnimationFrame(pTick);
 }
-function pPlay(f0){if(f0||T>=YS.length-1){T=0;resetState();}playing=true;last=0;g("play").textContent="⏸ 일시정지";requestAnimationFrame(pTick);}
+function pPlay(f0){if(f0||T>=YS.length-1){T=0;resetState();}playing=true;last=0;FX.armed=fxAny()&&T<=fxPt();g("play").textContent="⏸ 일시정지";requestAnimationFrame(pTick);}
 function pPause(){playing=false;g("play").textContent="▶ 재생";}
 function finishRec(){if(rec){var r=rec;rec=null;r.stop();}g("rec").disabled=false;g("rec").textContent="🎬 영상 저장";}
 var AUD=null,BGM={file:null,on:false,vol:0.25};
+var FX={on:{},text:"WOW!",at:60,snd:true,armed:false,live:false,t0:0,ps:[],tmp:null},FXC=null;
+function fxPt(){return FX.at/100*Math.max(1,YS.length-1);}
+function fxAny(){return !!(FX.on.wow||FX.on.flash||FX.on.shake||FX.on.conf);}
+function fxOut(){if(AUD&&AUD.dest)return{c:AUD.ctx,o:AUD.dest};if(!FXC){try{FXC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){return null;}}try{FXC.resume();}catch(e){}return{c:FXC,o:FXC.destination};}
+function fxTone(c,o,f1,f2,t,d,v,type){var os=c.createOscillator(),gn=c.createGain();os.type=type||"sine";os.frequency.setValueAtTime(f1,t);if(f2)os.frequency.exponentialRampToValueAtTime(f2,t+d);gn.gain.setValueAtTime(0.0001,t);gn.gain.exponentialRampToValueAtTime(v,t+0.012);gn.gain.exponentialRampToValueAtTime(0.0001,t+d);os.connect(gn);gn.connect(o);os.start(t);os.stop(t+d+0.05);}
+function fxNoise(c,o,t,d,v,f1,f2){var n=Math.floor(c.sampleRate*d),b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(var i=0;i<n;i++)a[i]=Math.random()*2-1;var s=c.createBufferSource(),fl=c.createBiquadFilter(),gn=c.createGain();s.buffer=b;fl.type="bandpass";fl.frequency.setValueAtTime(f1,t);fl.frequency.exponentialRampToValueAtTime(f2,t+d);gn.gain.setValueAtTime(0.0001,t);gn.gain.exponentialRampToValueAtTime(v,t+d*0.3);gn.gain.exponentialRampToValueAtTime(0.0001,t+d);s.connect(fl);fl.connect(gn);gn.connect(o);s.start(t);}
+function fxSound(){if(!FX.snd)return;var q=fxOut();if(!q)return;var c=q.c,o=q.o,t=c.currentTime+0.02;
+  if(FX.on.wow){fxTone(c,o,660,0,t,0.18,0.35,"triangle");fxTone(c,o,990,0,t+0.12,0.4,0.35,"triangle");}
+  if(FX.on.flash)fxNoise(c,o,t,0.5,0.5,400,5000);
+  if(FX.on.shake){fxTone(c,o,140,38,t,0.5,0.9,"sine");fxNoise(c,o,t,0.25,0.4,200,600);}
+  if(FX.on.conf){[523,659,784,1047].forEach(function(f,i){fxTone(c,o,f,0,t+i*0.09,0.35,0.28,"square");});fxNoise(c,o,t,0.3,0.4,1500,3000);}
+}
+function fxFire(){if(!fxAny())return;FX.t0=performance.now();FX.live=true;FX.ps=[];var cs=["#ff3b5c","#ffd400","#27c4f4","#7bd957","#b57bff","#ff8a00"];for(var i=0;i<110;i++){var a=-Math.PI/2+(Math.random()-0.5)*2.2,sp=500+Math.random()*900;FX.ps.push({vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,r:Math.random()*6,w:8+Math.random()*10,c:cs[i%6],s:(Math.random()-0.5)*14});}fxSound();fxLoop();}
+function fxLoop(){if(!FX.live)return;if(!playing)frame();requestAnimationFrame(fxLoop);}
+function fxOver(){if(!FX.live)return;var cv=g("cv"),x=cv.getContext("2d"),W=cv.width,H=cv.height,a=(performance.now()-FX.t0)/1000,k=W/1080;if(a>2.2){FX.live=false;return;}
+  if(FX.on.shake&&a<0.7){var m=22*k*(1-a/0.7),tc=FX.tmp||(FX.tmp=document.createElement("canvas"));tc.width=W;tc.height=H;tc.getContext("2d").drawImage(cv,0,0);x.drawImage(tc,Math.sin(a*70)*m,Math.cos(a*83)*m);}
+  if(FX.on.flash&&a<0.5){x.fillStyle="rgba(255,255,255,"+(0.85*(1-a/0.5)).toFixed(3)+")";x.fillRect(0,0,W,H);}
+  if(FX.on.conf&&a<2.1){x.save();for(var i=0;i<FX.ps.length;i++){var p=FX.ps[i];x.globalAlpha=a>1.7?Math.max(0,1-(a-1.7)/0.4):1;x.save();x.translate(W/2+p.vx*a*k,H*0.8+(p.vy*a+450*a*a)*k);x.rotate(p.r+p.s*a);x.fillStyle=p.c;x.fillRect(-p.w*k/2,-p.w*k/4,p.w*k,p.w*k/2);x.restore();}x.restore();}
+  if(FX.on.wow&&a<1.9){var u=Math.min(1,a/0.3),c1=1.70158,s=a<0.3?1+(c1+1)*Math.pow(u-1,3)+c1*Math.pow(u-1,2):1,tx=FX.text||"WOW!",fs=Math.round(W*0.22),ff=(typeof FONT!=="undefined"?FONT:"sans-serif");x.save();x.globalAlpha=a>1.5?Math.max(0,1-(a-1.5)/0.4):1;x.translate(W/2,H*0.42);x.rotate(-0.07);x.scale(Math.max(0.01,s),Math.max(0.01,s));x.font="900 "+fs+"px "+ff;x.textAlign="center";x.textBaseline="middle";var mw=x.measureText(tx).width;if(mw>W*0.9){fs=Math.floor(fs*W*0.9/mw);x.font="900 "+fs+"px "+ff;}x.lineJoin="round";x.lineWidth=fs*0.16;x.strokeStyle="#17324a";x.strokeText(tx,0,0);x.fillStyle="#ffd400";x.fillText(tx,0,0);x.restore();}
+}
+var _fr0=frame;frame=function(){_fr0();fxOver();};
+function wireFx(){if(!g("fxw"))return;
+  function rd(){FX.on={wow:g("fxw").checked,flash:g("fxf").checked,shake:g("fxs").checked,conf:g("fxc").checked};FX.text=(g("fxt").value||"").trim()||"WOW!";FX.at=Number(g("fxa").value);FX.snd=g("fxn").checked;g("fxav").textContent=FX.at+"%";}
+  ["fxw","fxf","fxs","fxc","fxn","fxt","fxa"].forEach(function(i){g(i).oninput=rd;g(i).onchange=rd;});
+  g("fxp").onclick=function(){rd();fxFire();};rd();
+}
 function idb(cb){try{var r=indexedDB.open("gmr-world",1);r.onupgradeneeded=function(){r.result.createObjectStore("kv");};r.onsuccess=function(){cb(r.result);};r.onerror=function(){cb(null);};}catch(e){cb(null);}}
 function idbGet(k,cb){idb(function(db){if(!db)return cb(null);var q=db.transaction("kv").objectStore("kv").get(k);q.onsuccess=function(){cb(q.result||null);};q.onerror=function(){cb(null);};});}
 function idbSet(k,v,cb){idb(function(db){if(!db){if(cb)cb();return;}var t=db.transaction("kv","readwrite");if(v===null)t.objectStore("kv").delete(k);else t.objectStore("kv").put(v,k);t.oncomplete=function(){if(cb)cb();};});}
@@ -133,25 +160,27 @@ function wireMusic(){
 function startRec(){
   if(!window.MediaRecorder||!g("cv").captureStream){alert("이 브라우저는 영상 저장을 지원하지 않습니다. 크롬이나 엣지에서 열어 주세요.");return;}
   g("rec").disabled=true;g("rec").textContent="준비 중…";
+  if(!(BGM.on&&BGM.file)&&FX.snd&&fxAny()){var c2;try{c2=new (window.AudioContext||window.webkitAudioContext)();}catch(e){c2=null;}if(c2){go(c2,null);return;}}
   if(BGM.on&&BGM.file){
     var ctx;try{ctx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){ctx=null;}
     if(ctx){BGM.file.arrayBuffer().then(function(ab){return ctx.decodeAudioData(ab);}).then(function(buf){go(ctx,buf);}).catch(function(){alert("음악 파일을 읽지 못해 음악 없이 저장합니다. 다른 음악 파일(MP3)을 골라 주세요.");go(null,null);});return;}
   }
   go(null,null);
   function go(ctx,buf){
-    var withA=!!(ctx&&buf);
+    var withA=!!ctx;
     var types=withA?["video/mp4;codecs=avc1.640028,mp4a.40.2","video/mp4;codecs=avc1,mp4a.40.2","video/mp4","video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"]:["video/mp4;codecs=avc1.640028","video/mp4;codecs=avc1","video/mp4","video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"],mt="";
     for(var i=0;i<types.length;i++){if(MediaRecorder.isTypeSupported(types[i])){mt=types[i];break;}}
     var stream=g("cv").captureStream(30),chunks=[];
     if(withA){
-      var dest=ctx.createMediaStreamDestination(),src=ctx.createBufferSource(),gn=ctx.createGain();
-      src.buffer=buf;src.loop=true;gn.gain.setValueAtTime(0.0001,ctx.currentTime);gn.gain.linearRampToValueAtTime(Math.max(0.01,BGM.vol),ctx.currentTime+1);
-      src.connect(gn);gn.connect(dest);stream.addTrack(dest.stream.getAudioTracks()[0]);src.start();AUD={ctx:ctx,src:src,gn:gn};
+      var dest=ctx.createMediaStreamDestination(),src=null,gn=ctx.createGain();
+      if(buf){src=ctx.createBufferSource();src.buffer=buf;src.loop=true;gn.gain.setValueAtTime(0.0001,ctx.currentTime);gn.gain.linearRampToValueAtTime(Math.max(0.01,BGM.vol),ctx.currentTime+1);
+      src.connect(gn);gn.connect(dest);}
+      stream.addTrack(dest.stream.getAudioTracks()[0]);if(src)src.start();AUD={ctx:ctx,src:src,gn:gn,dest:dest};
     }
     rec=new MediaRecorder(stream,mt?{mimeType:mt,videoBitsPerSecond:8000000}:{});
     rec.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data);};
     var isMp4=/mp4/.test(mt);
-    rec.onstop=function(){if(AUD){try{AUD.src.stop();AUD.ctx.close();}catch(e){}AUD=null;}dlBlob(new Blob(chunks,{type:isMp4?"video/mp4":"video/webm"}),"gmr-"+PAGE+"-"+st.id+(isMp4?".mp4":".webm"));};
+    rec.onstop=function(){if(AUD){try{if(AUD.src)AUD.src.stop();AUD.ctx.close();}catch(e){}AUD=null;}dlBlob(new Blob(chunks,{type:isMp4?"video/mp4":"video/webm"}),"gmr-"+PAGE+"-"+st.id+(isMp4?".mp4":".webm"));};
     g("rec").textContent="녹화 중… 끝날 때까지 기다려 주세요";rec.start();pPlay(true);
   }
 }
@@ -165,7 +194,7 @@ function wirePlayer(){
   g("ttl").oninput=function(){st.ttl=this.value;frame();};
   g("sub").oninput=function(){st.sub=this.value;frame();};
   function applyFilt(){readFilt(function(){resetState();if(window.onOpt)onOpt();frame();});}g("minpop").onchange=applyFilt;g("minarea").onchange=applyFilt;
-  g("rec").onclick=startRec;wireMusic();
+  g("rec").onclick=startRec;wireMusic();wireFx();
   g("save").onclick=function(){g("cv").toBlob(function(b){dlBlob(b,"gmr-"+PAGE+"-"+st.id+"-"+YS[Math.min(YS.length-1,Math.round(T))]+".png");});};
 }
 function applyCommon(h){
@@ -572,6 +601,7 @@ const OPTS = `<div class="st-f"><label>화면 비율</label><select id="ratio"><
 <div class="st-f"><label>배경</label><select id="theme"><option value="light">밝은 배경</option><option value="dark">어두운 배경</option></select></div>`;
 const SMALL = `<div class="st-f"><label>나라 걸러내기: 인구</label><select id="minpop"><option value="0">제한 없음</option><option value="1000000">100만 명 이상</option><option value="5000000">500만 명 이상</option><option value="10000000">1,000만 명 이상</option><option value="50000000">5,000만 명 이상</option><option value="100000000">1억 명 이상</option></select></div><div class="st-f"><label>나라 걸러내기: 면적</label><select id="minarea"><option value="0">제한 없음</option><option value="10000">1만㎢ 이상</option><option value="100000">10만㎢ 이상</option><option value="500000">50만㎢ 이상</option><option value="1000000">100만㎢ 이상</option></select></div>`;
 const MUSIC = `<div class="st-f"><label>배경음악 (내 컴퓨터의 음악 파일)</label><input id="musf" type="file" accept="audio/*"><div class="cr-note" id="musn"></div><label class="chk"><input id="muson" type="checkbox">영상 저장 때 음악 넣기</label><label style="margin-top:8px">음악 볼륨<input id="musv" type="range" min="5" max="100" value="25"></label><button type="button" class="cr-btn o" id="musx" style="margin-top:6px">저장된 음악 지우기</button><div class="cr-note">음악은 이 브라우저에만 저장되고 서버로 보내지지 않습니다. 저작권이 해결된 음악만 쓰세요.</div></div>`;
+const FXUI = `<div class="st-f"><label>영상 효과 (원하는 것만 골라 넣기)</label><label class="chk"><input id="fxw" type="checkbox">문구 팝업 (WOW 등)</label><input id="fxt" type="text" value="WOW!" maxlength="14" placeholder="화면에 크게 뜰 문구" autocomplete="off" aria-label="팝업 문구"><label class="chk"><input id="fxf" type="checkbox">화면 번쩍임</label><label class="chk"><input id="fxs" type="checkbox">화면 흔들림</label><label class="chk"><input id="fxc" type="checkbox">색종이 터뜨리기</label><label style="margin-top:8px">효과가 터지는 시점 <b id="fxav">60%</b><input id="fxa" type="range" min="0" max="100" value="60"></label><label class="chk"><input id="fxn" type="checkbox" checked>효과음 함께 넣기</label><button type="button" class="cr-btn o" id="fxp" style="margin-top:6px">효과 미리보기</button><div class="cr-note">고른 효과가 영상 저장에도 그대로 들어갑니다. 효과음은 GMR이 직접 만든 소리라 저작권 문제가 없습니다.</div></div>`;
 const SPEED = `<div class="st-f"><label>재생 속도</label><select id="spd"><option value="0.8">보통</option><option value="1.3">느리게</option><option value="0.5">빠르게</option></select></div>`;
 const PLAYBAR = `<div class="st-bar"><button type="button" class="cr-btn" id="play">▶ 재생</button><button type="button" class="cr-btn o" id="rst">⏮ 처음으로</button><input type="range" id="sl" min="0" max="100" value="0" aria-label="연도"><b id="yl"></b><span id="dur" class="cr-dur"></span><button type="button" class="cr-btn o" id="save">📷 현재 화면 저장</button><button type="button" class="cr-btn" id="rec">🎬 영상 저장</button></div>`;
 const WARN = `<div class="cr-warn" id="warn">이 지표는 연도별 자료가 부족해서 만들 수 없습니다. 다른 지표를 골라 주세요.</div>`;
@@ -601,17 +631,17 @@ export function registerWorldCreator(app: Express, h: WorldHelpers) {
       COMPARE));
   page("/world/race", "순위 경주 만들기", "세계은행·UNDP 지표의 상위 나라가 해마다 어떻게 바뀌는지 국기가 붙은 막대 경주로 보고 영상으로 저장합니다.",
     studio("r", "순위 경주", "지표를 고르면 상위 나라들이 해마다 순위를 바꾸는 막대 경주가 재생됩니다. 영상으로 바로 저장해 쇼츠·릴스에 쓰세요.",
-      `${FIND}<div class="st-f"><label>보기 방식</label><select id="mode"><option value="top">상위 나라 순위 경주</option><option value="pick">나라 직접 고르기 (4~8개국 권장)</option></select></div><div id="topbox" class="st-f"><label>보여줄 나라 수</label><select id="top"><option value="10">상위 10개국</option><option value="8">상위 8개국</option><option value="12">상위 12개국</option><option value="15">상위 15개국</option></select><label style="margin-top:10px">정렬 기준</label><select id="ord"><option value="desc">값이 큰 순서</option><option value="asc">값이 작은 순서 (낮은 나라부터)</option></select></div><div id="pickbox">${CHIPS}<div class="pre" id="presets"><button type="button" data-p="410,392,156,840,276">한·일·중·미·독</button><button type="button" data-p="410,392,156,158,344,702">동아시아 6곳</button><button type="button" data-p="410,156,356,76,643,710">한국과 신흥국</button></div></div>${TEXTS}${OPTS}${SPEED}${MUSIC}${SMALL}`,
+      `${FIND}<div class="st-f"><label>보기 방식</label><select id="mode"><option value="top">상위 나라 순위 경주</option><option value="pick">나라 직접 고르기 (4~8개국 권장)</option></select></div><div id="topbox" class="st-f"><label>보여줄 나라 수</label><select id="top"><option value="10">상위 10개국</option><option value="8">상위 8개국</option><option value="12">상위 12개국</option><option value="15">상위 15개국</option></select><label style="margin-top:10px">정렬 기준</label><select id="ord"><option value="desc">값이 큰 순서</option><option value="asc">값이 작은 순서 (낮은 나라부터)</option></select></div><div id="pickbox">${CHIPS}<div class="pre" id="presets"><button type="button" data-p="410,392,156,840,276">한·일·중·미·독</button><button type="button" data-p="410,392,156,158,344,702">동아시아 6곳</button><button type="button" data-p="410,156,356,76,643,710">한국과 신흥국</button></div></div>${TEXTS}${OPTS}${SPEED}${MUSIC}${FXUI}${SMALL}`,
       `${WARN}<div id="stage">${PLAYBAR}<div class="st-stage"><canvas id="cv" width="1080" height="1920" class="r-tall"></canvas></div>${NOTE_VIDEO}</div>`,
       `${PLAYER}\n${RACE}`));
   page("/world/bump", "순위 변화 선 만들기", "나라 몇 개의 세계 순위가 해마다 어떻게 오르내렸는지 국기가 붙은 선으로 그려 영상으로 저장합니다.",
     studio("b", "순위 변화 선", "나라를 고르면 선택한 지표의 세계 순위가 해마다 오르내리는 모습이 선으로 그려집니다. 위쪽이 높은 순위입니다.",
-      `${FIND}${CHIPS}<div class="pre" id="presets"><button type="button" data-p="410,392,156,840,276">한·일·중·미·독</button><button type="button" data-p="410,392,156">한·일·중</button><button type="button" data-p="410,156,356,76,643">한국과 신흥국</button></div>${TEXTS}${OPTS}${SPEED}${MUSIC}${SMALL}`,
+      `${FIND}${CHIPS}<div class="pre" id="presets"><button type="button" data-p="410,392,156,840,276">한·일·중·미·독</button><button type="button" data-p="410,392,156">한·일·중</button><button type="button" data-p="410,156,356,76,643">한국과 신흥국</button></div>${TEXTS}${OPTS}${SPEED}${MUSIC}${FXUI}${SMALL}`,
       `${WARN}<div id="stage">${PLAYBAR}<div class="st-stage"><canvas id="cv" width="1080" height="1920" class="r-tall"></canvas></div>${NOTE_VIDEO}</div>`,
       `${PLAYER}\n${BUMP}`));
   page("/world/motion", "움직이는 세계 지도 만들기", "세계은행·UNDP 지표가 해마다 어떻게 변하는지 세계 지도 색이 움직이는 영상으로 만들어 저장합니다.",
     studio("m", "움직이는 세계 지도", "지표를 고르면 해마다 나라 색이 바뀌는 세계 지도가 재생됩니다. 대륙을 골라 크게 확대할 수 있고, 강조 나라(기본 한국)는 검은 테두리로 표시됩니다.",
-      `${FIND}<div class="st-f"><label>지도 범위</label><select id="reg"><option value="world">세계 전체</option><option value="asia">아시아</option><option value="mideast">중동</option><option value="europe">유럽</option><option value="africa">아프리카</option><option value="namerica">북·중미</option><option value="samerica">남미</option><option value="eurafrica">유라시아·아프리카</option><option value="americas">아메리카 전체</option><option value="oceania">오세아니아</option></select></div>${TEXTS}${OPTS}${SPEED}${MUSIC}${SMALL}`,
+      `${FIND}<div class="st-f"><label>지도 범위</label><select id="reg"><option value="world">세계 전체</option><option value="asia">아시아</option><option value="mideast">중동</option><option value="europe">유럽</option><option value="africa">아프리카</option><option value="namerica">북·중미</option><option value="samerica">남미</option><option value="eurafrica">유라시아·아프리카</option><option value="americas">아메리카 전체</option><option value="oceania">오세아니아</option></select></div>${TEXTS}${OPTS}${SPEED}${MUSIC}${FXUI}${SMALL}`,
       `${WARN}<div id="stage">${PLAYBAR}<div class="st-stage"><canvas id="cv" width="1080" height="1920" class="r-tall"></canvas></div>${NOTE_VIDEO}</div>`,
       `${PLAYER}\n${MOTION}`));
 
