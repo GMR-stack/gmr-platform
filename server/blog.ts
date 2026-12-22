@@ -152,6 +152,7 @@ function withHeadingIds(html: string): { html: string; toc: { id: string; text: 
   const out = html.replace(/<h2>([\s\S]*?)<\/h2>/g, (_m, inner: string) => {
     const id = `s${toc.length + 1}`;
     toc.push({ id, text: inner.replace(/<[^>]+>/g, "") });
+    toc[toc.length - 1].text = toc[toc.length - 1].text.replace(/&#39;|&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&"); // 제목은 이미 HTML 문자로 바뀌어 있어 목차에서 두 번 바뀌지 않게 되돌림
     return `<h2 id="${id}">${inner}</h2>`;
   });
   return { html: out, toc };
