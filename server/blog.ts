@@ -6,6 +6,7 @@ import { registerCalc, CALC_LIST, calcCard } from "./calc";
 import { registerBenefits } from "./benefits";
 import { registerWorld } from "./world";
 import { registerKorea } from "./korea";
+import { registerPopular } from "./popular";
 
 // Korean blog served as plain server-rendered HTML under /ko/blog.
 // Self-contained on purpose: no React bundle, no shared page files, no DB.
@@ -170,6 +171,7 @@ export function registerBlog(app: Express) {
   registerBenefits(app, { layout, send, skip: skipOnCardlogueHost, site: SITE });
   registerWorld(app, { layout, send, skip: skipOnCardlogueHost, site: SITE });
   registerKorea(app, { layout, send, skip: skipOnCardlogueHost, site: SITE });
+  registerPopular(app, { layout, send, skip: skipOnCardlogueHost, site: SITE });
 
   const recent = () => loadPosts().filter((p) => !p.draft).slice(0, 6);
   const postItems = (ps: Post[]) =>
