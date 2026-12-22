@@ -31,8 +31,8 @@ var $=function(i){return document.getElementById(i)};
 var SZ={tall:[1080,1920],wide:[1920,1080]};
 var FONT="Pretendard,'Noto Sans KR','Malgun Gothic',sans-serif";
 var VCOL=["#3b6fd4","#8db3ec","#e6e2d3","#f0a487","#d2412c"];
-var st={mode:"map",lv:"sgg",asc:true,N:10,ratio:"tall",theme:"dark",sec:0.8,ttl:"",sub:"",focus:""};
-var GEO,DATA,IDX,YS=[],U=[],SER={},P2={},VMAX=2,T=0,playing=false,last=0,hold=0,rec=null,POS={},NAMES={};
+var st={ind:"tfr",mode:"map",lv:"sgg",asc:true,N:10,ratio:"tall",theme:"dark",sec:0.8,ttl:"",sub:"",focus:""};
+var IX=null,DC={},GEO,DATA,IDX,YS=[],U=[],SER={},P2={},VMAX=2,T=0,playing=false,last=0,hold=0,rec=null,POS={},NAMES={};
 function units(){return st.lv==="sgg"?GEO.sgg:GEO.sido}
 function prep(){U=units();SER={};NAMES={};var mx=0;U.forEach(function(u){NAMES[u.id]=u.n;var a=YS.map(function(y){var v=DATA[u.id]&&DATA[u.id][y];if(typeof v!=="number")return null;if(v>mx)mx=v;return v});SER[u.id]=a});
  SER["00"]=YS.map(function(y){var v=DATA["00"]&&DATA["00"][y];return typeof v==="number"?v:null});
@@ -42,15 +42,18 @@ function vAt(id,t){var s=SER[id];if(!s)return null;var i=Math.floor(t+1e-9),f=t-
 function pal(){return st.theme==="dark"?{bg:"#0f1b2a",tx:"#ffffff",sub:"#9fb0c3",neu:"#33414f",ln:"#0f1b2a",sd:"#e8eef5",bar:"#1c2c40"}:{bg:"#ffffff",tx:"#14233a",sub:"#5b6b7d",neu:"#e5e8ec",ln:"#ffffff",sd:"#34495e",bar:"#eef1f5"}}
 function cuts(vals){var v=vals.filter(function(x){return x!=null}).sort(function(a,b){return a-b}),n=v.length;return n?[1,2,3,4].map(function(k){return v[Math.min(n-1,Math.floor(n*k/5))]}):[0,0,0,0]}
 function colr(v,c,P){if(v==null)return P.neu;var i=0;while(i<4&&v>=c[i])i++;return VCOL[i]}
-function f2(v){return v==null?"-":v.toFixed(2)}
+function f2(v){return v==null?"-":Number(v).toLocaleString("ko-KR",{minimumFractionDigits:IDX.dec,maximumFractionDigits:IDX.dec})}
+function un(){var u=IDX.unit||"";return /^(명|%|세|개)$/.test(u)?u:(/^건/.test(u)?"건":"")}
+function fs(v){if(v==null)return"-";if(IDX.cnt&&Math.abs(v)>=1e4)return Number(v/1e4).toLocaleString("ko-KR",{maximumFractionDigits:Math.abs(v)>=1e6?0:1})+"만";return f2(v)}
+function fsu(v){var u=un();return fs(v)+(v==null?"":u==="%"?"%":u?(fs(v).slice(-1)==="만"?" ":"")+u:"")}
 function cut(x,t,w){t=String(t);while(t.length>1&&x.measureText(t).width>w)t=t.slice(0,-1);return t}
-function ttl(){if(st.ttl.trim())return st.ttl.trim();if(st.mode==="map")return st.lv==="sgg"?"우리 동네 출산율 지도":"시도별 출산율 지도";var w=st.asc?"낮은":"높은";return st.lv==="sgg"?"출산율이 가장 "+w+" 시군구 TOP "+st.N:"시도별 출산율 순위"}
-function sub(){return st.sub.trim()||(YS[0]+"~"+YS[YS.length-1]+"년 · 합계출산율(명)")}
+function ttl(){if(st.ttl.trim())return st.ttl.trim();var sg=st.lv==="sgg";if(st.mode==="map")return(sg?"우리 동네 ":"시도별 ")+IDX.name+" 지도";if(!sg)return"시도별 "+IDX.name+" 순위";return IDX.name+" 가장 "+(st.asc?"낮은":"높은")+" 시군구 TOP "+st.N}
+function sub(){return st.sub.trim()||(YS[0]+"~"+YS[YS.length-1]+"년 · "+IDX.name+" ("+IDX.unit+")")}
 function head(x,W,H,P,tall){var px=tall?60:60,w=tall?W-120:W-120;x.textAlign="left";x.textBaseline="alphabetic";x.fillStyle=P.tx;
  var fs=tall?70:64;x.font="800 "+fs+"px "+FONT;while(x.measureText(ttl()).width>w&&fs>34){fs-=2;x.font="800 "+fs+"px "+FONT}
  x.fillText(ttl(),px,tall?150:100);x.fillStyle=P.sub;x.font="600 "+(tall?38:34)+"px "+FONT;x.fillText(sub(),px,tall?215:150)}
 function foot(x,W,H,P,tall){x.fillStyle=P.sub;x.font="500 "+(tall?24:22)+"px "+FONT;x.textAlign=tall?"left":"left";
- x.fillText("출처: 국가데이터처(통계청) 출생통계, KOSIS 2026.12.21 참조 · GMR 가공 · globalmarketradar.com/korea",60,tall?Math.round(H*0.85)-16:H-26)}
+ x.fillText(cut(x,"출처: 국가데이터처(통계청) KOSIS "+IDX.survey+", "+IX.checked+" 참조 · GMR 가공 · globalmarketradar.com/korea",W-120),60,tall?Math.round(H*0.85)-16:H-26)}
 function frame(dt){var cv=$("cv"),x=cv.getContext("2d"),W=cv.width,H=cv.height,P=pal(),tall=st.ratio==="tall";
  x.fillStyle=P.bg;x.fillRect(0,0,W,H);head(x,W,H,P,tall);
  var ids=U.map(function(u){return u.id}),V={};ids.forEach(function(id){V[id]=vAt(id,T)});var c=cuts(ids.map(function(id){return V[id]}));
@@ -68,12 +71,12 @@ function drawMap(x,W,H,P,tall,V,c,ids){
  var lo=null,hi=null;ids.forEach(function(id){var v=V[id];if(v==null)return;if(lo==null||v<V[lo])lo=id;if(hi==null||v>V[hi])hi=id});
  var bx=tall?60:1090,by=tall?1440:430;
  x.textAlign="left";x.fillStyle=P.tx;x.font="800 "+(tall?150:190)+"px "+FONT;x.fillText(String(yr),bx,by);
- x.fillStyle=P.sub;x.font="700 "+(tall?40:44)+"px "+FONT;x.fillText("전국 합계출산율",bx+(tall?500:0),tall?by-86:by+80);
- x.fillStyle=P.tx;x.font="800 "+(tall?84:96)+"px "+FONT;x.fillText(f2(nat)+"명",bx+(tall?500:0),tall?by:by+190);
+ if(!IDX.nonat){x.fillStyle=P.sub;x.font="700 "+(tall?40:44)+"px "+FONT;x.fillText(cut(x,"전국 "+IDX.name,tall?460:700),bx+(tall?500:0),tall?by-86:by+80);
+ x.fillStyle=P.tx;x.font="800 "+(tall?84:96)+"px "+FONT;x.fillText(fsu(nat),bx+(tall?500:0),tall?by:by+190)}
  var ly=tall?1512:by+300,lh=tall?54:60;x.font="700 "+(tall?38:42)+"px "+FONT;
- if(lo!=null){x.fillStyle=VCOL[0];x.fillText("● 가장 낮은 곳  "+cut(x,NAMES[lo],tall?330:420)+"  "+f2(V[lo]),bx,ly)}
- if(hi!=null){x.fillStyle=VCOL[4];x.fillText("● 가장 높은 곳  "+cut(x,NAMES[hi],tall?330:420)+"  "+f2(V[hi]),bx,ly+lh)}
- if(st.focus){var fv=V[st.focus];x.fillStyle="#f2b705";x.fillText("◎ "+cut(x,NAMES[st.focus],360)+"  "+f2(fv),bx,ly+lh*2)}
+ if(lo!=null){x.fillStyle=VCOL[0];x.fillText("● 가장 낮은 곳  "+cut(x,NAMES[lo],tall?330:420)+"  "+fsu(V[lo]),bx,ly)}
+ if(hi!=null){x.fillStyle=VCOL[4];x.fillText("● 가장 높은 곳  "+cut(x,NAMES[hi],tall?330:420)+"  "+fsu(V[hi]),bx,ly+lh)}
+ if(st.focus){var fv=V[st.focus];x.fillStyle="#f2b705";x.fillText("◎ "+cut(x,NAMES[st.focus],360)+"  "+fsu(fv),bx,ly+lh*2)}
 }
 function drawRace(x,W,H,P,tall,V,c,ids,dt){
  var N=Math.min(st.N,ids.length),rows=ids.filter(function(id){return V[id]!=null}).sort(function(a,b){return st.asc?V[a]-V[b]:V[b]-V[a]});
@@ -82,16 +85,16 @@ function drawRace(x,W,H,P,tall,V,c,ids,dt){
  ids.forEach(function(id){var t=tgt[id]==null||tgt[id]>=N?N+2:tgt[id];if(POS[id]==null)POS[id]=t;else POS[id]+=(t-POS[id])*Math.min(1,dt*9)});
  var lx=60,lw=tall?330:420,bx0=lx+lw+16,bw=W-60-bx0-(tall?150:170);
  var yr=YS[Math.max(0,Math.min(YS.length-1,Math.round(T)))];
- var mxv=0;rows.slice(0,N).forEach(function(id){if(V[id]>mxv)mxv=V[id]});mxv=Math.max(0.3,mxv*1.12);
+ var mxv=0;rows.slice(0,N).forEach(function(id){if(Math.abs(V[id])>mxv)mxv=Math.abs(V[id])});mxv=Math.max(1e-6,mxv*1.12);
  if(POS.__d==null)POS.__d=mxv;else POS.__d+=(mxv-POS.__d)*Math.min(1,dt*6);var DEN=POS.__d;
  x.textAlign="right";x.fillStyle=P.tx;x.globalAlpha=.16;x.font="800 "+(tall?240:260)+"px "+FONT;x.fillText(String(yr),W-50,bot-10);x.globalAlpha=1;x.textAlign="left";
  x.save();x.beginPath();x.rect(0,top-8,W,rh*N+16);x.clip();
  var draw=ids.filter(function(id){return POS[id]<N+0.6&&V[id]!=null}).sort(function(a,b){return POS[a]-POS[b]});
- draw.forEach(function(id){var y=top+POS[id]*rh,bh=rh*0.74,by=y+(rh-bh)/2,v=V[id],len=Math.max(6,Math.min(bw,bw*v/DEN)),foc=id===st.focus;
+ draw.forEach(function(id){var y=top+POS[id]*rh,bh=rh*0.74,by=y+(rh-bh)/2,v=V[id],len=Math.max(6,Math.min(bw,bw*Math.abs(v)/DEN)),foc=id===st.focus;
   x.fillStyle=P.bar;x.fillRect(bx0,by,bw,bh);
   x.fillStyle=foc?"#f2b705":colr(v,c,P);x.fillRect(bx0,by,len,bh);
   x.fillStyle=foc?"#f2b705":P.tx;x.font="800 "+(tall?40:34)+"px "+FONT;x.textAlign="left";x.textBaseline="middle";x.fillText(cut(x,NAMES[id],lw),lx,by+bh/2);
-  x.textAlign="left";x.fillText(v.toFixed(2),bx0+len+14,by+bh/2)});
+  x.textAlign="left";x.fillText(fs(v),bx0+len+14,by+bh/2)});
  x.restore();x.textBaseline="alphabetic";
 }
 function dur(){var t=(YS.length-1)*st.sec+2.5,m=Math.floor(t/60),s=Math.round(t%60);$("dur").textContent="영상 길이 약 "+m+":"+("0"+s).slice(-2)}
@@ -170,22 +173,29 @@ function wire(){
  wireFx();wireMusic();var sk=$("sk");sk.oninput=function(){if(rec||playing)return;T=Number(sk.value)/100*(YS.length-1);POS={};redraw()};
 }
 function hash(){var h=(location.hash||"").replace(/^#/,"");h.split("&").forEach(function(p){var i=p.indexOf("=");if(i<1)return;var k=p.slice(0,i),v=decodeURIComponent(p.slice(i+1));
- if(k==="mode"&&(v==="map"||v==="race"))st.mode=v;if(k==="lv"&&(v==="sgg"||v==="sido"))st.lv=v;if(k==="asc")st.asc=v!=="desc";if(k==="n")st.N=Math.max(3,Math.min(20,Number(v)||10));if(k==="ratio"&&SZ[v])st.ratio=v;if(k==="title")st.ttl=v;if(k==="sub")st.sub=v});
+ if(k==="ind")st.ind=v;if(k==="mode"&&(v==="map"||v==="race"))st.mode=v;if(k==="lv"&&(v==="sgg"||v==="sido"))st.lv=v;if(k==="asc")st.asc=v!=="desc";if(k==="n")st.N=Math.max(3,Math.min(20,Number(v)||10));if(k==="ratio"&&SZ[v])st.ratio=v;if(k==="title")st.ttl=v;if(k==="sub")st.sub=v});
  function on(id,val){var b=document.querySelectorAll("#"+id+" button");for(var i=0;i<b.length;i++)b[i].classList.toggle("on",b[i].dataset.v===val)}
  on("sm",st.mode);on("sl",st.lv);on("sr",st.ratio);on("st",st.theme);on("sa",st.asc?"asc":"desc");$("n").value=st.N;$("ttl").value=st.ttl;$("sub").value=st.sub;$("raceopts").style.display=st.mode==="race"?"block":"none"}
-Promise.all([fetch("/korea/geo.json").then(function(r){return r.json()}),fetch("/korea/ind/tfr.json").then(function(r){return r.json()}),fetch("/korea/index.json").then(function(r){return r.json()})]).then(function(a){
- GEO=a[0];DATA=a[1].data;IDX=a[2].indicators[0];for(var y=+IDX.y0;y<=+IDX.y1;y++)YS.push(String(y));
- hash();setSize();prep();wire();dur();T=YS.length-1;
- var go=function(){frame(0)};if(document.fonts&&document.fonts.load){document.fonts.load("800 40px Pretendard").then(go,go)}else go();
- setTimeout(function(){T=YS.length-1;POS={};redraw()},300);
+function loadInd(id,cb){var x=null;IX.indicators.forEach(function(i){if(i.id===id)x=i});if(!x)x=IX.indicators[0];st.ind=x.id;
+ function go(d){var nv=d["00"]?Object.keys(d["00"]).map(function(k){return d["00"][k]}):[];x.nonat=!nv.length||nv.every(function(v){return v===0});IDX=x;DATA=d;YS=[];for(var y=+x.y0;y<=+x.y1;y++)YS.push(String(y));$("ind").value=x.id;prep();dur();T=YS.length-1;POS={};if(cb)cb()}
+ if(DC[x.id])return go(DC[x.id]);fetch("/korea/ind/"+x.id+".json").then(function(r){return r.json()}).then(function(j){DC[x.id]=j.data;go(j.data)}).catch(function(){$("recnote").textContent="자료를 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요."})}
+Promise.all([fetch("/korea/geo.json").then(function(r){return r.json()}),fetch("/korea/index.json").then(function(r){return r.json()})]).then(function(a){
+ GEO=a[0];IX=a[1];
+ var sel=$("ind"),cats={};IX.indicators.forEach(function(i){(cats[i.cat]=cats[i.cat]||[]).push(i)});
+ Object.keys(cats).forEach(function(c){var g=document.createElement("optgroup");g.label=c;cats[c].forEach(function(i){var o=document.createElement("option");o.value=i.id;o.textContent=i.name;g.appendChild(o)});sel.appendChild(g)});
+ hash();setSize();
+ loadInd(st.ind,function(){wire();sel.onchange=function(){if(rec)return;stop(false);loadInd(this.value,redraw)};
+  var go=function(){frame(0)};if(document.fonts&&document.fonts.load){document.fonts.load("800 40px Pretendard").then(go,go)}else go();
+  setTimeout(function(){T=YS.length-1;POS={};redraw()},300)});
 }).catch(function(e){$("recnote").textContent="자료를 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요."});
 })();`;
 
 export function registerKoreaVideo(app: Express, h: KoreaHelpers) {
   app.get("/korea/video", (req, res, next) => {
     if (h.skip(req)) return next();
-    const body = `${CSS}<div class="kv"><h1>국내 통계 영상 만들기</h1><p class="meta">시군구·시도 합계출산율을 움직이는 지도나 순위 경주 영상으로 저장합니다. 세로(쇼츠용)와 가로 모두 지원하고, 재생하는 그대로 녹화되어 파일로 내려받습니다.</p>
+    const body = `${CSS}<div class="kv"><h1>국내 통계 영상 만들기</h1><p class="meta">출산율·고령인구 비율·1인 가구 같은 국가 통계를 시군구·시도 움직이는 지도나 순위 경주 영상으로 저장합니다. 세로(쇼츠용)와 가로 모두 지원하고, 재생하는 그대로 녹화되어 파일로 내려받습니다.</p>
 <div class="kv-app"><div class="kv-set">
+<label>지표</label><select id="ind" aria-label="지표"></select>
 <label>영상 종류</label><div class="kv-seg" id="sm"><button type="button" data-v="map" class="on">움직이는 지도</button><button type="button" data-v="race">순위 경주</button></div>
 <label>지역 단위</label><div class="kv-seg" id="sl"><button type="button" data-v="sgg" class="on">시군구</button><button type="button" data-v="sido">시도</button></div>
 <div id="raceopts" style="display:none"><label>순위 기준</label><div class="kv-seg" id="sa"><button type="button" data-v="asc" class="on">낮은 순</button><button type="button" data-v="desc">높은 순</button></div>
@@ -196,15 +206,15 @@ export function registerKoreaVideo(app: Express, h: KoreaHelpers) {
 <label>강조 지역</label><select id="foc"><option value="">강조 지역 없음</option></select>
 <label>영상 효과 (원하는 것만)</label><label class="chk"><input id="fxw" type="checkbox">문구 팝업 (WOW 등)</label><input type="text" id="fxt" value="WOW!" maxlength="14" placeholder="화면에 크게 뜰 문구" autocomplete="off"><label class="chk"><input id="fxf" type="checkbox">화면 번쩍임</label><label class="chk"><input id="fxs" type="checkbox">화면 흔들림</label><label class="chk"><input id="fxc" type="checkbox">색종이 터뜨리기</label><label>효과가 터지는 시점 <b id="fxav">60%</b></label><input type="range" id="fxa" min="0" max="100" value="60" style="width:100%"><label class="chk"><input id="fxn" type="checkbox" checked>효과음 함께 넣기</label><button type="button" class="kv-mini" id="fxp">효과 미리보기</button>
 <label>배경음악 (내 컴퓨터의 음악 파일)</label><input type="file" id="musf" accept="audio/*"><div class="kv-dur" id="musn"></div><label class="chk"><input id="muson" type="checkbox">영상 저장 때 음악 넣기</label><label>음악 볼륨</label><input type="range" id="musv" min="5" max="100" value="25" style="width:100%"><button type="button" class="kv-mini" id="musx">저장된 음악 지우기</button><div class="kv-dur">음악은 이 브라우저에만 저장되고 서버로 보내지지 않습니다. 저작권이 해결된 음악(유튜브 오디오 라이브러리 등)만 쓰세요. 효과음은 GMR이 직접 만든 소리입니다.</div>
-<label>제목 (비우면 자동)</label><input type="text" id="ttl" maxlength="40" placeholder="예: 우리 동네 출산율 지도">
-<label>부제 (비우면 자동)</label><input type="text" id="sub" maxlength="50" placeholder="예: 2000~2025년 · 합계출산율(명)">
+<label>제목 (비우면 자동)</label><input type="text" id="ttl" maxlength="40" placeholder="예: 우리 동네 고령인구 비율 지도">
+<label>부제 (비우면 자동)</label><input type="text" id="sub" maxlength="50" placeholder="예: 2000~2025년 · 고령인구 비율(%)">
 </div>
 <div class="kv-stage"><canvas id="cv" width="1080" height="1920"></canvas>
 <input type="range" id="sk" min="0" max="100" value="100" style="width:min(520px,100%)" aria-label="연도 이동">
 <div class="kv-act"><button type="button" id="play" class="pri">▶ 재생</button><button type="button" id="rst">처음으로</button><button type="button" id="rec">🎬 영상 저장</button></div>
 <div class="kv-dur" id="dur"></div><div class="kv-dur" id="recnote"></div></div></div>
-<p class="kv-src">영상 저장은 크롬·엣지에서 가장 잘 됩니다. 저장되는 길이는 재생 시간과 같고, 끝까지 기다리면 파일이 내려받아집니다. 효과와 음악을 넣으면 그대로 영상에 합쳐집니다. 유튜브에 올릴 때는 '출처: 국가데이터처(통계청) 출생통계, 시군구/합계출산율(KOSIS, https://kosis.kr), GMR 가공'을 설명란에 적어 주세요. 영상에도 출처가 들어 있습니다.</p></div>
+<p class="kv-src">영상 저장은 크롬·엣지에서 가장 잘 됩니다. 저장되는 길이는 재생 시간과 같고, 끝까지 기다리면 파일이 내려받아집니다. 효과와 음악을 넣으면 그대로 영상에 합쳐집니다. 유튜브에 올릴 때는 '출처: 국가데이터처(통계청) 국가통계포털(KOSIS, https://kosis.kr) 통계표 이름·참조일, GMR 가공'을 설명란에 적어 주세요(지도 화면 아래 '이 지표 출처' 문장을 그대로 복사하면 됩니다). 영상에도 출처가 들어 있습니다.</p></div>
 <script>${JS}</script>`;
-    h.send(res, 200, h.layout({ title: "국내 통계 영상 만들기 | GMR", description: "시군구·시도 합계출산율을 움직이는 지도와 순위 경주 영상으로 저장합니다.", canonical: `${h.site}/korea/video`, body, wide: true }));
+    h.send(res, 200, h.layout({ title: "국내 통계 영상 만들기 | GMR", description: "국가 통계를 시군구·시도 움직이는 지도와 순위 경주 영상으로 저장합니다.", canonical: `${h.site}/korea/video`, body, wide: true }));
   });
 }
