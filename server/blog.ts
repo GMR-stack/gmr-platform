@@ -123,7 +123,8 @@ blockquote{margin:16px 0;padding:6px 16px;border-left:4px solid var(--ac);backgr
 .draft{background:#fff3cd;padding:2px 8px;border-radius:6px;font-size:13px;margin-left:8px}
 footer{background:#10202b;color:#a9b6c2;margin-top:56px;font-size:14px}footer .wrap{padding-top:32px;padding-bottom:32px}
 footer a{color:#d3dde6;text-decoration:none;margin-right:14px}footer b{color:#fff;font-size:17px}
-@media(max-width:560px){.hero h1{font-size:32px}.hero .wrap{padding-top:48px;padding-bottom:44px}nav.top{gap:10px;font-size:13px}nav.top a{white-space:nowrap}}
+@media(max-width:560px){.hero h1{font-size:32px}.hero .wrap{padding-top:48px;padding-bottom:44px}nav.top{gap:10px;font-size:13px;overflow-x:auto;scrollbar-width:none;min-width:0}nav.top a{white-space:nowrap}}
+@media(max-width:900px){.hd div{gap:12px}nav.top{overflow-x:auto;scrollbar-width:none;min-width:0;gap:14px}nav.top a{white-space:nowrap}}
 `;
 
 function layout(opts: { title: string; description: string; canonical: string; body: string; jsonLd?: object; noindex?: boolean; ogType?: string; wide?: boolean }): string {
@@ -136,7 +137,7 @@ function layout(opts: { title: string; description: string; canonical: string; b
 <link rel="icon" href="/gmr-logo.jpg"><link rel="canonical" href="${opts.canonical}"><link rel="alternate" type="application/rss+xml" title="GMR 블로그" href="${BASE}/rss.xml">${opts.noindex ? '<meta name="robots" content="noindex">' : ""}
 <meta property="og:type" content="${opts.ogType || "website"}"><meta property="og:locale" content="ko_KR"><meta property="og:title" content="${t}"><meta property="og:description" content="${d}"><meta property="og:url" content="${opts.canonical}">
 <style>${CSS}</style>${ld}</head><body>
-<div class="hd"><div><a class="logo" href="/"><img src="/gmr-logo.jpg" alt="GMR" width="34" height="34">GMR</a><nav class="top"><a href="${BASE}">블로그</a><a href="/calc">계산기</a><a href="/benefits">혜택 찾기</a><a href="/#services">서비스</a><a href="/about">소개</a><a href="/contact">문의</a></nav></div></div>
+<div class="hd"><div><a class="logo" href="/"><img src="/gmr-logo.jpg" alt="GMR" width="34" height="34">GMR</a><nav class="top"><a href="${BASE}">블로그</a><a href="/calc">계산기</a><a href="/benefits">혜택 찾기</a><a href="/world">세계 순위</a><a href="/korea">동네 통계</a><a href="/#services">서비스</a><a href="/about">소개</a><a href="/contact">문의</a></nav></div></div>
 ${opts.wide ? opts.body : `<main>${opts.body}</main>`}
 <footer><div class="wrap"><b>GMR</b> · Global Market Radar<br>글마다 확인한 날짜와 출처를 적습니다. 내용이 바뀌면 글을 고치거나 내립니다.<br><br><a href="/about">소개</a><a href="/contact">문의</a><a href="/privacy">개인정보처리방침</a><a href="/terms">이용약관</a></div></footer>
 </body></html>`;
@@ -182,6 +183,7 @@ export function registerBlog(app: Express) {
     const ps = recent();
     const body = `<section class="hero"><div class="wrap"><span class="tag">공식 자료로 확인합니다</span><h1>제도와 숫자,<br>원문까지 확인해서 쉽게 풀어 드립니다</h1><p>달라지는 제도·지원금, 숫자로 보는 생활, AI 사용법을 법령과 공식 통계로 확인해 정리합니다.</p><a class="btn" href="${BASE}">최신 글 보기</a><a class="btn2" href="/calc">계산기 바로가기</a><a class="btn2" href="/benefits">정부 혜택 찾기</a></div></section>
 <div class="wrap"><a class="bnr" href="/benefits"><b>내게 맞는 정부 혜택·지원사업 찾기</b><span class="d">정부24 보조금24와 기업마당 공개 데이터 1만 건 이상을 대상·분야·지역으로 거릅니다. 개인·가구, 소상공인·창업 모두 이용할 수 있어요.</span><span class="go">혜택 찾으러 가기 →</span></a></div>
+<div class="wrap" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:0 16px"><a class="bnr" href="/world"><b>세계 속 한국, 숫자로 보기</b><span class="d">세계은행·UNDP 지표로 한국이 세계 몇 위인지, 해마다 어떻게 바뀌었는지 순위 경주·지도로 봅니다.</span><span class="go">세계 순위 보러 가기 →</span></a><a class="bnr" href="/korea"><b>우리 동네 통계 지도</b><span class="d">출산율·고령인구 비율·1인 가구 같은 국가 통계로 우리 동네가 전국 몇 위인지 확인합니다.</span><span class="go">동네 통계 보러 가기 →</span></a></div>
 <div class="wrap"><div class="cols">
 <section class="sec"><h2>최근 글</h2>${ps.length ? `<div class="grid" style="grid-template-columns:1fr">${postItems(ps.slice(0, 3))}</div><a class="more" href="${BASE}">글 전체 보기 →</a>` : "<p>준비 중입니다.</p>"}</section>
 <section class="sec"><h2>계산기</h2><div class="grid" style="grid-template-columns:1fr">${CALC_LIST.filter((c) => c.featured).map((c) => calcCard(c)).join("")}</div><a class="more" href="/calc">계산기 전체 보기 (${CALC_LIST.length}개) →</a></section>
@@ -317,6 +319,7 @@ export function registerBlog(app: Express) {
       `  <url><loc>${SITE}/world/race</loc></url>`,
       `  <url><loc>${SITE}/world/bump</loc></url>`,
       `  <url><loc>${SITE}/world/motion</loc></url>`,
+      `  <url><loc>${SITE}/korea</loc></url>`,
       posts.length ? `  <url><loc>${SITE}${BASE}</loc></url>` : "",
       ...Object.keys(PILLARS).filter((k) => posts.some((p) => p.pillar === k)).map((k) => `  <url><loc>${SITE}${BASE}/topic/${k}</loc></url>`),
       ...posts.map((p) => `  <url><loc>${SITE}${BASE}/${p.slug}</loc><lastmod>${p.updated}</lastmod></url>`),
