@@ -191,7 +191,12 @@ Promise.all([fetch("/korea/geo.json").then(function(r){return r.json()}),fetch("
 })();`;
 
 export function registerKoreaVideo(app: Express, h: KoreaHelpers) {
+  // 옛 주소는 제작용 주소로 넘긴다(#뒤 설정은 브라우저가 그대로 붙여 감)
   app.get("/korea/video", (req, res, next) => {
+    if (h.skip(req)) return next();
+    res.redirect(301, "/studio/korea/video");
+  });
+  app.get("/studio/korea/video", (req, res, next) => {
     if (h.skip(req)) return next();
     const body = `${CSS}<div class="kv"><h1>국내 통계 영상 만들기</h1><p class="meta">출산율·고령인구 비율·1인 가구 같은 국가 통계를 시군구·시도 움직이는 지도나 순위 경주 영상으로 저장합니다. 세로(쇼츠용)와 가로 모두 지원하고, 재생하는 그대로 녹화되어 파일로 내려받습니다.</p>
 <div class="kv-app"><div class="kv-set">
@@ -215,6 +220,6 @@ export function registerKoreaVideo(app: Express, h: KoreaHelpers) {
 <div class="kv-dur" id="dur"></div><div class="kv-dur" id="recnote"></div></div></div>
 <p class="kv-src">영상 저장은 크롬·엣지에서 가장 잘 됩니다. 저장되는 길이는 재생 시간과 같고, 끝까지 기다리면 파일이 내려받아집니다. 효과와 음악을 넣으면 그대로 영상에 합쳐집니다. 유튜브에 올릴 때는 '출처: 국가데이터처(통계청) 국가통계포털(KOSIS, https://kosis.kr) 통계표 이름·참조일, GMR 가공'을 설명란에 적어 주세요(지도 화면 아래 '이 지표 출처' 문장을 그대로 복사하면 됩니다). 영상에도 출처가 들어 있습니다.</p></div>
 <script>${JS}</script>`;
-    h.send(res, 200, h.layout({ title: "국내 통계 영상 만들기 | GMR", description: "국가 통계를 시군구·시도 움직이는 지도와 순위 경주 영상으로 저장합니다.", canonical: `${h.site}/korea/video`, body, wide: true }));
+    h.send(res, 200, h.layout({ title: "국내 통계 영상 만들기 | GMR", description: "국가 통계를 시군구·시도 움직이는 지도와 순위 경주 영상으로 저장합니다.", canonical: `${h.site}/studio/korea/video`, body, wide: true, noindex: true }));
   });
 }

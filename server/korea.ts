@@ -130,7 +130,7 @@ function stop(){if(st.play){clearInterval(st.play);st.play=null}$("play").classL
 function play(){if(st.play){stop();return}var i=0;setYear(YS[0]);$("play").classList.add("on");$("play").textContent="■ 멈춤";
  st.play=setInterval(function(){i++;if(i>=YS.length){stop();return}setYear(YS[i])},650)}
 function hash(){var h="ind="+st.ind+(st.lv!=="sgg"?"&lv="+st.lv:"")+(st.yr!==I.y1?"&yr="+st.yr:"");try{history.replaceState(null,"","#"+h)}catch(e){}
- $("vid").href="/korea/video#ind="+st.ind+"&lv="+st.lv}
+ $("vid").href="/studio/korea/video#ind="+st.ind+"&lv="+st.lv}
 function readHash(){var o={};(location.hash||"").replace(/^#/,"").split("&").forEach(function(p){var i=p.indexOf("=");if(i>0)o[p.slice(0,i)]=decodeURIComponent(p.slice(i+1))});return o}
 function info(){$("how").innerHTML="<b>"+esc(I.name)+"</b>: "+esc(I.note)+" (단위: "+esc(I.unit)+", "+I.y0+"~"+I.y1+"년). 색은 그해 지역 순위를 5등분해 <b style='color:#d2412c'>빨강일수록 높고</b>, <b style='color:#3b6fd4'>파랑일수록 낮게</b> 칠했습니다.";
  $("srcl").textContent="이 지표 출처: 국가데이터처(통계청) 국가통계포털(KOSIS) 「"+(I.tname||I.name)+"」(통계표 "+I.tbl+", "+I.survey+"), https://kosis.kr, 참조일 "+IX.checked+"."}
@@ -177,10 +177,12 @@ export function registerKorea(app: Express, h: KoreaHelpers) {
   app.get("/korea/geo.json", serve(() => "geo.json"));
   app.get("/korea/index.json", serve(() => "index.json"));
   app.get("/korea/ind/:id.json", serve((req) => (/^[a-z0-9_]{1,40}$/.test(String(req.params.id)) ? `ind/${req.params.id}.json` : null)));
-  app.get("/korea", (req, res, next) => {
+  // /korea 는 보기 전용(영상 만들기 버튼 숨김), /studio/korea 는 제작용(검색 제외)
+  for (const pub of [true, false]) {
+  app.get(pub ? "/korea" : "/studio/korea", (req, res, next) => {
     if (h.skip(req)) return next();
-    const body = `${CSS}<div class="kr"><h1>우리 동네 통계 지도</h1><p class="meta">출산율·고령인구 비율·1인 가구·재정자립도 같은 국가 통계를 전국 시군구 지도에 색으로 칠했습니다. 지역을 누르면 순위와 연도별 변화를 볼 수 있고, '연도별로 보기'를 누르면 해마다 어떻게 바뀌었는지 움직여서 보여 줍니다.</p>
-<div class="kr-bar"><select id="ind" aria-label="지표"></select><span class="kr-seg"><button type="button" data-lv="sgg" class="on">시군구</button><button type="button" data-lv="sido">시도</button></span><select id="yr" aria-label="연도"></select><button type="button" class="kr-play" id="play">▶ 연도별로 보기</button><a class="kr-play" id="vid" href="/korea/video">🎬 영상 만들기</a></div>
+    const body = `${CSS}${pub ? "<style>.kr.pub #vid{display:none}</style>" : ""}<div class="kr${pub ? " pub" : ""}"><h1>우리 동네 통계 지도</h1><p class="meta">출산율·고령인구 비율·1인 가구·재정자립도 같은 국가 통계를 전국 시군구 지도에 색으로 칠했습니다. 지역을 누르면 순위와 연도별 변화를 볼 수 있고, '연도별로 보기'를 누르면 해마다 어떻게 바뀌었는지 움직여서 보여 줍니다.</p>
+<div class="kr-bar"><select id="ind" aria-label="지표"></select><span class="kr-seg"><button type="button" data-lv="sgg" class="on">시군구</button><button type="button" data-lv="sido">시도</button></span><select id="yr" aria-label="연도"></select><button type="button" class="kr-play" id="play">▶ 연도별로 보기</button><a class="kr-play" id="vid" href="/studio/korea/video">🎬 영상 만들기</a></div>
 <p class="kr-how" id="how"></p>
 <div class="kr-app"><div><div class="kr-map" id="mapbox"><svg id="svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="대한민국 시군구 통계 지도" viewBox="0 0 1000 937"><g id="mapg"></g></svg><div class="kr-yr" id="yrbig"></div><div class="kr-tip" id="tip"></div>
 <div id="ld" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#667;font-weight:700;background:#f3f7fb">지도를 불러오는 중…</div></div>
@@ -190,6 +192,7 @@ export function registerKorea(app: Express, h: KoreaHelpers) {
 <p class="kr-src" id="srcl"></p>
 <p class="kr-src">자료: 국가데이터처(통계청) 국가통계포털(KOSIS, https://kosis.kr) 국내통계. 지도 경계: 통계청 SGIS 행정동 경계(공공누리 제1유형)를 vuski/admdongkor(CC BY 4.0)가 가공한 것을 GMR이 다시 합치고 단순화함. 색칠·순위는 GMR이 가공한 것으로 통계청의 공식 입장이 아닙니다.</p></div>
 <script>${JS}</script>`;
-    h.send(res, 200, h.layout({ title: "우리 동네 통계 지도 | GMR", description: "출산율·고령인구 비율·1인 가구·재정자립도 등 국가 통계를 전국 시군구 지도에 칠하고, 우리 동네가 전국 몇 위인지 확인해 봅니다.", canonical: `${h.site}/korea`, body, wide: true }));
+    h.send(res, 200, h.layout({ title: "우리 동네 통계 지도 | GMR", description: "출산율·고령인구 비율·1인 가구·재정자립도 등 국가 통계를 전국 시군구 지도에 칠하고, 우리 동네가 전국 몇 위인지 확인해 봅니다.", canonical: `${h.site}${pub ? "/korea" : "/studio/korea"}`, body, wide: true, noindex: !pub }));
   });
+  }
 }

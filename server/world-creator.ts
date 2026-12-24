@@ -588,9 +588,10 @@ export const WORLD_CSS = `<style>
 .hub-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:8px 0 28px}
 .hub-tools a{border:1.5px solid #d6dde5;border-radius:14px;padding:14px 16px;text-decoration:none;color:inherit;background:#fff}.hub-tools a:hover{border-color:#17324a}.hub-tools b{display:block;font-size:16px;margin-bottom:3px}.hub-tools span{font-size:13.5px;color:#667;line-height:1.55}
 .hub-h{font-size:20px;margin:30px 0 4px}
+.pub #save,.pub #rec,.pub #tsave,.pub #tvert,.pub .cr-vnote,.pub .st-f:has(#musf),.pub .st-f:has(#fxw),.pub .st-f:has(#ttl),.pub .st-f:has(#sub),.pub .st-f:has(#ratio),.pub .st-f:has(#lang),.pub .st-f:has(#theme){display:none!important}
 </style>`;
 
-export const worldTabs = (on: string) => `<div class="cr-tabs"><a href="/world"${on === "h" ? ' class="on"' : ""}>주제로 시작</a><a href="/world/map"${on === "map" ? ' class="on"' : ""}>지도 탐색</a><a href="/world/rank"${on === "rank" ? ' class="on"' : ""}>한국 순위표</a><a href="/world/compare"${on === "c" ? ' class="on"' : ""}>나라 비교 카드</a><a href="/world/race"${on === "r" ? ' class="on"' : ""}>순위 경주</a><a href="/world/bump"${on === "b" ? ' class="on"' : ""}>순위 변화 선</a><a href="/world/motion"${on === "m" ? ' class="on"' : ""}>움직이는 지도</a></div>`;
+export const worldTabs = (on: string, B = "/world") => `<div class="cr-tabs"><a href="${B}"${on === "h" ? ' class="on"' : ""}>주제로 시작</a><a href="${B}/map"${on === "map" ? ' class="on"' : ""}>지도 탐색</a><a href="${B}/rank"${on === "rank" ? ' class="on"' : ""}>한국 순위표</a><a href="${B}/compare"${on === "c" ? ' class="on"' : ""}>나라 비교 카드</a><a href="${B}/race"${on === "r" ? ' class="on"' : ""}>순위 경주</a><a href="${B}/bump"${on === "b" ? ' class="on"' : ""}>순위 변화 선</a><a href="${B}/motion"${on === "m" ? ' class="on"' : ""}>움직이는 지도</a></div>`;
 
 const FIND = `<div class="st-f"><label>지표 찾기</label><div class="st-find"><input id="isch" type="search" placeholder="예: 출산, 소득, 인터넷" autocomplete="off" aria-label="지표 검색"><div class="st-sr" id="sr"></div></div></div>
 <div class="st-f"><label>분야</label><select id="cat" aria-label="분야"></select></div><div class="st-f"><label>지표</label><select id="ind" aria-label="지표"></select></div>`;
@@ -605,7 +606,7 @@ const FXUI = `<div class="st-f"><label>영상 효과 (원하는 것만 골라 �
 const SPEED = `<div class="st-f"><label>재생 속도</label><select id="spd"><option value="0.8">보통</option><option value="1.3">느리게</option><option value="0.5">빠르게</option></select></div>`;
 const PLAYBAR = `<div class="st-bar"><button type="button" class="cr-btn" id="play">▶ 재생</button><button type="button" class="cr-btn o" id="rst">⏮ 처음으로</button><input type="range" id="sl" min="0" max="100" value="0" aria-label="연도"><b id="yl"></b><span id="dur" class="cr-dur"></span><button type="button" class="cr-btn o" id="save">📷 현재 화면 저장</button><button type="button" class="cr-btn" id="rec">🎬 영상 저장</button></div>`;
 const WARN = `<div class="cr-warn" id="warn">이 지표는 연도별 자료가 부족해서 만들 수 없습니다. 다른 지표를 골라 주세요.</div>`;
-const NOTE_VIDEO = `<p class="cr-note">영상 저장은 처음부터 끝까지 재생하면서 녹화합니다(크롬·엣지 권장). 최신 크롬에서는 MP4로, 그렇지 않으면 WebM으로 저장됩니다. WebM이 안 열리면 편집 프로그램이나 변환 사이트에서 MP4로 바꿔 쓰세요. 녹화 중에는 이 탭을 다른 탭으로 돌리지 마세요.</p>`;
+const NOTE_VIDEO = `<p class="cr-note cr-vnote">영상 저장은 처음부터 끝까지 재생하면서 녹화합니다(크롬·엣지 권장). 최신 크롬에서는 MP4로, 그렇지 않으면 WebM으로 저장됩니다. WebM이 안 열리면 편집 프로그램이나 변환 사이트에서 MP4로 바꿔 쓰세요. 녹화 중에는 이 탭을 다른 탭으로 돌리지 마세요.</p>`;
 const SRC = `<p class="cr-note">출처: 세계은행(World Bank, 세계개발지표 WDI, CC BY 4.0), UNDP(인간개발보고서 자료, CC BY 3.0 IGO), 국기 그림은 flag-icons(MIT). 이미지·영상에는 출처가 들어 있습니다. 영상·블로그·카드뉴스 등에 쓸 때 '출처: 세계은행·UNDP, GMR 가공'을 함께 적어 주세요. 순위·그래프는 GMR이 가공한 것으로 세계은행·UNDP의 공식 입장이 아닙니다.</p>`;
 
 const TOOLNAME: Record<Tool, string> = { race: "순위 경주", bump: "순위 변화 선", motion: "움직이는 지도", compare: "비교 카드" };
@@ -615,40 +616,45 @@ interface Rk { k: number; n: number; y: string; }
 
 export function registerWorldCreator(app: Express, h: WorldHelpers) {
   const dir = path.resolve(process.cwd(), "world-data");
-  const page = (p: string, title: string, description: string, body: string) =>
+  // 같은 화면을 두 곳에 올린다: /world/* 는 보기 전용(제작 버튼·옵션 숨김), /studio/world/* 는 영상 제작용(검색 제외).
+  const page = (p: string, title: string, description: string, body: string, noindex = false) =>
     app.get(p, (req: Request, res: Response, next: () => void) => {
       if (h.skip(req)) return next();
-      h.send(res, 200, h.layout({ title: `${title} | GMR`, description, canonical: `${h.site}${p}`, body, wide: true }));
+      h.send(res, 200, h.layout({ title: `${title} | GMR`, description, canonical: `${h.site}${p}`, body, wide: true, noindex }));
     });
+  for (const pub of [true, false]) {
+  const B = pub ? "/world" : "/studio/world";
   const studio = (on: string, title: string, intro: string, side: string, main: string, js: string) =>
-    `${WORLD_CSS}<div class="cr"><h1>${title}</h1><p class="meta">${intro}</p>${worldTabs(on)}<div class="st"><aside class="st-side">${side}</aside><section>${main}</section></div>${SRC}</div><script>window.WVER="${BUILD_VER}";${COMMON}\n${js}</script>`;
+    `${WORLD_CSS}<div class="cr${pub ? " pub" : ""}"><h1>${title}</h1><p class="meta">${intro}</p>${worldTabs(on, B)}<div class="st"><aside class="st-side">${side}</aside><section>${main}</section></div>${SRC}</div><script>window.WVER="${BUILD_VER}";${COMMON}\n${js}</script>`;
   const CHIPS = `<div class="st-f"><label>나라 (이름을 입력해 추가)</label><div id="chips"></div><input id="cin" type="text" list="dl" placeholder="나라 이름 입력" autocomplete="off" aria-label="나라 추가"><datalist id="dl"></datalist></div>`;
 
-  page("/world/compare", "나라 비교 카드 만들기", "나라 몇 개를 골라 세계은행·UNDP 지표를 국기와 함께 막대 그래프 이미지로 비교하고 PNG로 저장합니다.",
-    studio("c", "나라 비교 카드", "나라와 지표를 고르면 국기가 붙은 비교 이미지가 만들어집니다. 가로·정사각·세로로 저장해 영상, 블로그, 카드뉴스에 쓰세요.",
+  page(`${B}/compare`, pub ? "나라 비교 카드" : "나라 비교 카드 만들기", pub ? "나라 몇 개를 골라 세계은행·UNDP 지표를 국기와 함께 막대 그래프로 비교합니다." : "나라 몇 개를 골라 세계은행·UNDP 지표를 국기와 함께 막대 그래프 이미지로 비교하고 PNG로 저장합니다.",
+    studio("c", "나라 비교 카드", pub ? "나라와 지표를 고르면 국기가 붙은 비교 그래프로 보여 줍니다." : "나라와 지표를 고르면 국기가 붙은 비교 이미지가 만들어집니다. 가로·정사각·세로로 저장해 영상, 블로그, 카드뉴스에 쓰세요.",
       `${FIND}<div class="st-f"><label>연도</label><select id="yr"></select></div>${CHIPS}<div class="pre" id="presets"><button type="button" data-p="410,392,156">한·일·중</button><button type="button" data-p="410,840,392,156,276,826">한·미·일·중·독·영</button><button type="button" data-p="410,392,156,158,344,702">동아시아 6곳</button></div>${TEXTS}${OPTS.replace('<option value="tall">세로 9:16 (쇼츠·릴스)</option><option value="wide">가로 16:9</option>', '<option value="wide">가로 16:9</option><option value="tall">세로 9:16 (쇼츠·릴스)</option>')}${SMALL}`,
       `<div class="st-bar"><button type="button" class="cr-btn" id="save">📷 이미지 저장(PNG)</button><button type="button" class="cr-btn o" id="copy">📋 요약 문장 복사</button></div><div class="st-stage"><canvas id="cv" width="1600" height="900" class="r-wide"></canvas></div><p class="cr-tx" id="tx"></p>`,
-      COMPARE));
-  page("/world/race", "순위 경주 만들기", "세계은행·UNDP 지표의 상위 나라가 해마다 어떻게 바뀌는지 국기가 붙은 막대 경주로 보고 영상으로 저장합니다.",
-    studio("r", "순위 경주", "지표를 고르면 상위 나라들이 해마다 순위를 바꾸는 막대 경주가 재생됩니다. 영상으로 바로 저장해 쇼츠·릴스에 쓰세요.",
+      COMPARE), !pub);
+  page(`${B}/race`, pub ? "순위 경주" : "순위 경주 만들기", pub ? "세계은행·UNDP 지표의 상위 나라가 해마다 어떻게 바뀌는지 국기가 붙은 막대 경주로 봅니다." : "세계은행·UNDP 지표의 상위 나라가 해마다 어떻게 바뀌는지 국기가 붙은 막대 경주로 보고 영상으로 저장합니다.",
+    studio("r", "순위 경주", pub ? "지표를 고르면 상위 나라들이 해마다 순위를 바꾸는 막대 경주가 재생됩니다." : "지표를 고르면 상위 나라들이 해마다 순위를 바꾸는 막대 경주가 재생됩니다. 영상으로 바로 저장해 쇼츠·릴스에 쓰세요.",
       `${FIND}<div class="st-f"><label>보기 방식</label><select id="mode"><option value="top">상위 나라 순위 경주</option><option value="pick">나라 직접 고르기 (4~8개국 권장)</option></select></div><div id="topbox" class="st-f"><label>보여줄 나라 수</label><select id="top"><option value="10">상위 10개국</option><option value="8">상위 8개국</option><option value="12">상위 12개국</option><option value="15">상위 15개국</option></select><label style="margin-top:10px">정렬 기준</label><select id="ord"><option value="desc">값이 큰 순서</option><option value="asc">값이 작은 순서 (낮은 나라부터)</option></select></div><div id="pickbox">${CHIPS}<div class="pre" id="presets"><button type="button" data-p="410,392,156,840,276">한·일·중·미·독</button><button type="button" data-p="410,392,156,158,344,702">동아시아 6곳</button><button type="button" data-p="410,156,356,76,643,710">한국과 신흥국</button></div></div>${TEXTS}${OPTS}${SPEED}${MUSIC}${FXUI}${SMALL}`,
       `${WARN}<div id="stage">${PLAYBAR}<div class="st-stage"><canvas id="cv" width="1080" height="1920" class="r-tall"></canvas></div>${NOTE_VIDEO}</div>`,
-      `${PLAYER}\n${RACE}`));
-  page("/world/bump", "순위 변화 선 만들기", "나라 몇 개의 세계 순위가 해마다 어떻게 오르내렸는지 국기가 붙은 선으로 그려 영상으로 저장합니다.",
+      `${PLAYER}\n${RACE}`), !pub);
+  page(`${B}/bump`, pub ? "순위 변화 선" : "순위 변화 선 만들기", pub ? "나라 몇 개의 세계 순위가 해마다 어떻게 오르내렸는지 국기가 붙은 선으로 그려 봅니다." : "나라 몇 개의 세계 순위가 해마다 어떻게 오르내렸는지 국기가 붙은 선으로 그려 영상으로 저장합니다.",
     studio("b", "순위 변화 선", "나라를 고르면 선택한 지표의 세계 순위가 해마다 오르내리는 모습이 선으로 그려집니다. 위쪽이 높은 순위입니다.",
       `${FIND}${CHIPS}<div class="pre" id="presets"><button type="button" data-p="410,392,156,840,276">한·일·중·미·독</button><button type="button" data-p="410,392,156">한·일·중</button><button type="button" data-p="410,156,356,76,643">한국과 신흥국</button></div>${TEXTS}${OPTS}${SPEED}${MUSIC}${FXUI}${SMALL}`,
       `${WARN}<div id="stage">${PLAYBAR}<div class="st-stage"><canvas id="cv" width="1080" height="1920" class="r-tall"></canvas></div>${NOTE_VIDEO}</div>`,
-      `${PLAYER}\n${BUMP}`));
-  page("/world/motion", "움직이는 세계 지도 만들기", "세계은행·UNDP 지표가 해마다 어떻게 변하는지 세계 지도 색이 움직이는 영상으로 만들어 저장합니다.",
+      `${PLAYER}\n${BUMP}`), !pub);
+  page(`${B}/motion`, pub ? "움직이는 세계 지도" : "움직이는 세계 지도 만들기", pub ? "세계은행·UNDP 지표가 해마다 어떻게 변하는지 세계 지도 색이 움직이는 모습으로 봅니다." : "세계은행·UNDP 지표가 해마다 어떻게 변하는지 세계 지도 색이 움직이는 영상으로 만들어 저장합니다.",
     studio("m", "움직이는 세계 지도", "지표를 고르면 해마다 나라 색이 바뀌는 세계 지도가 재생됩니다. 대륙을 골라 크게 확대할 수 있고, 강조 나라(기본 한국)는 검은 테두리로 표시됩니다.",
       `${FIND}<div class="st-f"><label>지도 범위</label><select id="reg"><option value="world">세계 전체</option><option value="asia">아시아</option><option value="mideast">중동</option><option value="europe">유럽</option><option value="africa">아프리카</option><option value="namerica">북·중미</option><option value="samerica">남미</option><option value="eurafrica">유라시아·아프리카</option><option value="americas">아메리카 전체</option><option value="oceania">오세아니아</option></select></div>${TEXTS}${OPTS}${SPEED}${MUSIC}${FXUI}${SMALL}`,
       `${WARN}<div id="stage">${PLAYBAR}<div class="st-stage"><canvas id="cv" width="1080" height="1920" class="r-tall"></canvas></div>${NOTE_VIDEO}</div>`,
-      `${PLAYER}\n${MOTION}`));
+      `${PLAYER}\n${MOTION}`), !pub);
+  }
 
   // ── 첫 화면: 주제 카드 ──
-  let hubHtml = "";
-  const buildHub = () => {
-    if (hubHtml) return hubHtml;
+  const hubCache: Record<string, string> = {};
+  const buildHub = (pub: boolean) => {
+    const B = pub ? "/world" : "/studio/world";
+    if (hubCache[B]) return hubCache[B];
     const idx = JSON.parse(fs.readFileSync(path.join(dir, "index.json"), "utf-8"));
     const meta: Record<string, any> = {}; for (const i of idx.indicators) meta[i.id] = i;
     const readInd = (id: string) => { try { return JSON.parse(fs.readFileSync(path.join(dir, "ind", `${id}.json`), "utf-8")).data; } catch { return null; } };
@@ -673,29 +679,34 @@ export function registerWorldCreator(app: Express, h: WorldHelpers) {
       const q = [`ind=${t.ind}`, `title=${enc(t.title)}`];
       if (t.top) q.push(`top=${t.top}`); if (t.order) q.push(`order=${t.order}`); if (t.isos) q.push(`isos=${t.isos}`); if (t.region) q.push(`region=${t.region}`);
       if (t.tool !== "compare") q.push("play=1"); else q.push("ratio=wide");
-      const href = `/world/${t.tool}#${q.join("&")}`;
+      const href = `${B}/${t.tool}#${q.join("&")}`;
       const pos = r ? (r.k / r.n <= 0.1 ? "hi" : r.k / r.n >= 0.9 ? "lo" : "mid") : "none";
       const badge = r ? `<div class="tc-k">한국 ${r.n}개국 중 ${r.k}위 (${r.y}년, 값이 큰 순서)</div>` : "";
       return `<a class="tc" href="${href}" data-tag="${t.tag}" data-pos="${pos}"><span class="tc-t ${t.tool}">${TOOLNAME[t.tool]}</span><h3>${t.title}</h3><p>${t.desc}</p>${badge}</a>`;
     }).join("");
     const chips = `<button type="button" class="on" data-f="all">전체</button>${Object.entries(TAGS).map(([k, v]) => `<button type="button" data-f="${k}">${v}</button>`).join("")}<button type="button" data-f="hi">한국이 큰 쪽 10%</button><button type="button" data-f="lo">한국이 작은 쪽 10%</button>`;
-    hubHtml = `${WORLD_CSS}<div class="cr"><div class="hub-hero"><h1>세계 속 한국, 숫자로 보기</h1><p class="meta">세계은행·UNDP 지표 ${idx.indicators.length}개로 한국이 세계 몇 위인지, 어떻게 변했는지 보여 줍니다. 주제 카드를 누르면 이미지나 영상이 완성된 채로 열립니다.</p></div>${worldTabs("h")}
+    let hubHtml = `${WORLD_CSS}<div class="cr${pub ? " pub" : ""}"><div class="hub-hero"><h1>세계 속 한국, 숫자로 보기</h1><p class="meta">세계은행·UNDP 지표 ${idx.indicators.length}개로 한국이 세계 몇 위인지, 어떻게 변했는지 보여 줍니다. ${pub ? "주제 카드를 누르면 바로 재생됩니다." : "주제 카드를 누르면 이미지나 영상이 완성된 채로 열립니다."}</p></div>${worldTabs("h", B)}
 <div class="hub-search"><input id="hq" type="search" placeholder="지표를 직접 찾기 (예: 출산, 소득, 인터넷, 온실가스)" autocomplete="off" aria-label="지표 검색"><div class="hub-sr" id="hs"></div></div>
 <h2 class="hub-h">바로 볼 만한 주제 ${TOPICS.length}가지</h2><div class="hub-chips" id="hc">${chips}</div><div class="hub-grid" id="hg">${cards}</div>
-<h2 class="hub-h">직접 만들기</h2><div class="hub-tools"><a href="/world/race"><b>순위 경주</b><span>상위 나라가 해마다 자리를 바꾸는 막대 영상</span></a><a href="/world/bump"><b>순위 변화 선</b><span>고른 나라의 순위가 오르내린 선 영상</span></a><a href="/world/motion"><b>움직이는 지도</b><span>대륙을 골라 색이 바뀌는 지도 영상</span></a><a href="/world/compare"><b>나라 비교 카드</b><span>국기가 붙은 비교 이미지</span></a><a href="/world/map"><b>지도 탐색</b><span>나라를 눌러 보며 기준 나라와 비교</span></a><a href="/world/rank"><b>한국 순위표</b><span>지표 ${idx.indicators.length}개에서 한국의 세계 순위</span></a></div>
+<h2 class="hub-h">직접 만들기</h2><div class="hub-tools"><a href="${B}/race"><b>순위 경주</b><span>상위 나라가 해마다 자리를 바꾸는 막대 영상</span></a><a href="${B}/bump"><b>순위 변화 선</b><span>고른 나라의 순위가 오르내린 선 영상</span></a><a href="${B}/motion"><b>움직이는 지도</b><span>대륙을 골라 색이 바뀌는 지도 영상</span></a><a href="${B}/compare"><b>나라 비교 카드</b><span>국기가 붙은 비교 이미지</span></a><a href="${B}/map"><b>지도 탐색</b><span>나라를 눌러 보며 기준 나라와 비교</span></a><a href="${B}/rank"><b>한국 순위표</b><span>지표 ${idx.indicators.length}개에서 한국의 세계 순위</span></a></div>
 <p class="cr-note">한국 순위는 인구 100만 명 이상 나라끼리 값이 큰 순서로 센 것이며, 지표마다 자료가 충분한 가장 최근 해 기준입니다. 순위가 높다고 늘 좋은 것은 아닙니다(예: 실업률).</p>${SRC}</div>
 <script>window.WVER="${BUILD_VER}";(function(){var g=function(i){return document.getElementById(i);},IDX=null;
 g("hc").addEventListener("click",function(e){var b=e.target.closest("button[data-f]");if(!b)return;var f=b.getAttribute("data-f");[].forEach.call(g("hc").children,function(x){x.classList.toggle("on",x===b);});[].forEach.call(g("hg").children,function(c){var ok=f==="all"||c.getAttribute("data-tag")===f||c.getAttribute("data-pos")===f;c.style.display=ok?"":"none";});});
 var q=g("hq"),s=g("hs");
 function show(){var t=q.value.replace(/\\s/g,"");if(!t||!IDX){s.style.display="none";return;}var r=IDX.indicators.filter(function(i){return(i.tname+i.name).replace(/\\s/g,"").indexOf(t)>=0;}).slice(0,10);
-s.innerHTML=r.map(function(i){var h="#ind="+i.id;return'<div class="it"><b>'+(i.name===i.tname?i.name:i.tname+" · "+i.name)+"</b><small>"+IDX.cats[i.cat]+(i.unit?" · "+i.unit:"")+'</small><span><a href="/world/map'+h+'">지도</a> <a href="/world/race'+h+'&play=1">순위 경주</a> <a href="/world/motion'+h+'&play=1">움직이는 지도</a> <a href="/world/compare'+h+'">비교 카드</a></span></div>';}).join("")||'<div class="it">찾는 지표가 없습니다</div>';s.style.display="block";}
+s.innerHTML=r.map(function(i){var h="#ind="+i.id;return'<div class="it"><b>'+(i.name===i.tname?i.name:i.tname+" · "+i.name)+"</b><small>"+IDX.cats[i.cat]+(i.unit?" · "+i.unit:"")+'</small><span><a href="${B}/map'+h+'">지도</a> <a href="${B}/race'+h+'&play=1">순위 경주</a> <a href="${B}/motion'+h+'&play=1">움직이는 지도</a> <a href="${B}/compare'+h+'">비교 카드</a></span></div>';}).join("")||'<div class="it">찾는 지표가 없습니다</div>';s.style.display="block";}
 q.addEventListener("input",function(){if(IDX)return show();fetch("/world/index.json?v="+(window.WVER||"")).then(function(r){return r.json();}).then(function(j){IDX=j;show();});});
 document.addEventListener("click",function(e){if(!e.target.closest(".hub-search"))s.style.display="none";});})();</script>`;
-    return hubHtml;
+    if (pub) hubHtml = hubHtml.replace('<h2 class="hub-h">직접 만들기</h2>', '<h2 class="hub-h">직접 골라 보기</h2>').replace("막대 영상", "막대 경주").replace("선 영상", "선 그래프").replace("지도 영상", "지도").replace("비교 이미지</span>", "비교 그래프</span>");
+    return (hubCache[B] = hubHtml);
   };
   app.get("/world", (req: Request, res: Response, next: () => void) => {
     if (h.skip(req)) return next();
-    h.send(res, 200, h.layout({ title: "세계 속 한국, 숫자로 보기 | GMR", description: "세계은행·UNDP 지표로 한국이 세계 몇 위인지, 어떻게 변했는지 지도·순위 경주·비교 이미지로 보고 영상으로 저장합니다.", canonical: `${h.site}/world`, body: buildHub(), wide: true }));
+    h.send(res, 200, h.layout({ title: "세계 속 한국, 숫자로 보기 | GMR", description: "세계은행·UNDP 지표로 한국이 세계 몇 위인지, 어떻게 변했는지 지도·순위 경주·비교 그래프로 봅니다.", canonical: `${h.site}/world`, body: buildHub(true), wide: true }));
   });
-  if (process.env.NODE_ENV === "production") setTimeout(() => { try { buildHub(); } catch {} }, 25000);
+  app.get("/studio/world", (req: Request, res: Response, next: () => void) => {
+    if (h.skip(req)) return next();
+    h.send(res, 200, h.layout({ title: "세계 속 한국 영상 만들기 | GMR", description: "세계은행·UNDP 지표로 순위 경주·지도 영상과 비교 이미지를 만듭니다.", canonical: `${h.site}/studio/world`, body: buildHub(false), wide: true, noindex: true }));
+  });
+  if (process.env.NODE_ENV === "production") setTimeout(() => { try { buildHub(true); buildHub(false); } catch {} }, 25000);
 }
