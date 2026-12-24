@@ -106,7 +106,7 @@ function foot(x,W,H,pad,I,vert,dark,extra){
 const PLAYER = String.raw`var T=0,playing=false,last=0,rec=null;
 function settle(k){frame();if(k>0&&!playing)requestAnimationFrame(function(){settle(k-1);});}
 function fmtT(v){v=Math.max(0,Math.round(v));return Math.floor(v/60)+":"+("0"+v%60).slice(-2);}
-function tmTxt(){var d=g("dur");if(!d||!YS.length)return;var tot=(YS.length-1)*st.sec+2.7;d.textContent=fmtT(Math.min(T*st.sec,tot))+" / "+fmtT(tot)+" (영상 길이)";}
+function tmTxt(){var d=g("dur");if(!d||!YS.length)return;var tot=(YS.length-1)*st.sec+2.7;d.textContent=fmtT(Math.min(T*st.sec,tot))+" / "+fmtT(tot)+(window.PUB?"":" (영상 길이)");}
 function pTick(ts){
   if(!playing)return;
   var dt=last?(ts-last)/1000:0;last=ts;T+=dt/st.sec;tmTxt();
@@ -198,6 +198,7 @@ function wirePlayer(){
   g("save").onclick=function(){g("cv").toBlob(function(b){dlBlob(b,"gmr-"+PAGE+"-"+st.id+"-"+YS[Math.min(YS.length-1,Math.round(T))]+".png");});};
 }
 function applyCommon(h){
+  if(window.PUB&&!h.ratio)st.ratio=window.innerWidth>=900?"wide":"tall";
   if(h.ratio&&{wide:1,sq:1,tall:1}[h.ratio]){st.ratio=h.ratio;g("ratio").value=h.ratio;}
   if(h.theme&&{light:1,dark:1}[h.theme]){st.theme=h.theme;g("theme").value=h.theme;}
   if(h.title){st.ttl=h.title;g("ttl").value=h.title;}
@@ -607,6 +608,7 @@ const SPEED = `<div class="st-f"><label>재생 속도</label><select id="spd"><o
 const PLAYBAR = `<div class="st-bar"><button type="button" class="cr-btn" id="play">▶ 재생</button><button type="button" class="cr-btn o" id="rst">⏮ 처음으로</button><input type="range" id="sl" min="0" max="100" value="0" aria-label="연도"><b id="yl"></b><span id="dur" class="cr-dur"></span><button type="button" class="cr-btn o" id="save">📷 현재 화면 저장</button><button type="button" class="cr-btn" id="rec">🎬 영상 저장</button></div>`;
 const WARN = `<div class="cr-warn" id="warn">이 지표는 연도별 자료가 부족해서 만들 수 없습니다. 다른 지표를 골라 주세요.</div>`;
 const NOTE_VIDEO = `<p class="cr-note cr-vnote">영상 저장은 처음부터 끝까지 재생하면서 녹화합니다(크롬·엣지 권장). 최신 크롬에서는 MP4로, 그렇지 않으면 WebM으로 저장됩니다. WebM이 안 열리면 편집 프로그램이나 변환 사이트에서 MP4로 바꿔 쓰세요. 녹화 중에는 이 탭을 다른 탭으로 돌리지 마세요.</p>`;
+const SRC_PUB = `<p class="cr-note">출처: 세계은행(World Bank, 세계개발지표 WDI, CC BY 4.0), UNDP(인간개발보고서 자료, CC BY 3.0 IGO), 국기 그림은 flag-icons(MIT). 순위는 인구 100만 명 이상 나라끼리 값이 큰 순서로 센 것입니다. 순위·그래프는 GMR이 가공한 것으로 세계은행·UNDP의 공식 입장이 아닙니다.</p>`;
 const SRC = `<p class="cr-note">출처: 세계은행(World Bank, 세계개발지표 WDI, CC BY 4.0), UNDP(인간개발보고서 자료, CC BY 3.0 IGO), 국기 그림은 flag-icons(MIT). 이미지·영상에는 출처가 들어 있습니다. 영상·블로그·카드뉴스 등에 쓸 때 '출처: 세계은행·UNDP, GMR 가공'을 함께 적어 주세요. 순위·그래프는 GMR이 가공한 것으로 세계은행·UNDP의 공식 입장이 아닙니다.</p>`;
 
 const TOOLNAME: Record<Tool, string> = { race: "순위 경주", bump: "순위 변화 선", motion: "움직이는 지도", compare: "비교 카드" };
@@ -625,7 +627,7 @@ export function registerWorldCreator(app: Express, h: WorldHelpers) {
   for (const pub of [true, false]) {
   const B = pub ? "/world" : "/studio/world";
   const studio = (on: string, title: string, intro: string, side: string, main: string, js: string) =>
-    `${WORLD_CSS}<div class="cr${pub ? " pub" : ""}"><h1>${title}</h1><p class="meta">${intro}</p>${worldTabs(on, B)}<div class="st"><aside class="st-side">${side}</aside><section>${main}</section></div>${SRC}</div><script>window.WVER="${BUILD_VER}";${COMMON}\n${js}</script>`;
+    `${WORLD_CSS}<div class="cr${pub ? " pub" : ""}"><h1>${title}</h1><p class="meta">${intro}</p>${worldTabs(on, B)}<div class="st"><aside class="st-side">${side}</aside><section>${main}</section></div>${pub ? SRC_PUB : SRC}</div><script>window.WVER="${BUILD_VER}";window.PUB=${pub};${COMMON}\n${js}</script>`;
   const CHIPS = `<div class="st-f"><label>나라 (이름을 입력해 추가)</label><div id="chips"></div><input id="cin" type="text" list="dl" placeholder="나라 이름 입력" autocomplete="off" aria-label="나라 추가"><datalist id="dl"></datalist></div>`;
 
   page(`${B}/compare`, pub ? "나라 비교 카드" : "나라 비교 카드 만들기", pub ? "나라 몇 개를 골라 세계은행·UNDP 지표를 국기와 함께 막대 그래프로 비교합니다." : "나라 몇 개를 골라 세계은행·UNDP 지표를 국기와 함께 막대 그래프 이미지로 비교하고 PNG로 저장합니다.",
@@ -689,7 +691,7 @@ export function registerWorldCreator(app: Express, h: WorldHelpers) {
 <div class="hub-search"><input id="hq" type="search" placeholder="지표를 직접 찾기 (예: 출산, 소득, 인터넷, 온실가스)" autocomplete="off" aria-label="지표 검색"><div class="hub-sr" id="hs"></div></div>
 <h2 class="hub-h">바로 볼 만한 주제 ${TOPICS.length}가지</h2><div class="hub-chips" id="hc">${chips}</div><div class="hub-grid" id="hg">${cards}</div>
 <h2 class="hub-h">직접 만들기</h2><div class="hub-tools"><a href="${B}/race"><b>순위 경주</b><span>상위 나라가 해마다 자리를 바꾸는 막대 영상</span></a><a href="${B}/bump"><b>순위 변화 선</b><span>고른 나라의 순위가 오르내린 선 영상</span></a><a href="${B}/motion"><b>움직이는 지도</b><span>대륙을 골라 색이 바뀌는 지도 영상</span></a><a href="${B}/compare"><b>나라 비교 카드</b><span>국기가 붙은 비교 이미지</span></a><a href="${B}/map"><b>지도 탐색</b><span>나라를 눌러 보며 기준 나라와 비교</span></a><a href="${B}/rank"><b>한국 순위표</b><span>지표 ${idx.indicators.length}개에서 한국의 세계 순위</span></a></div>
-<p class="cr-note">한국 순위는 인구 100만 명 이상 나라끼리 값이 큰 순서로 센 것이며, 지표마다 자료가 충분한 가장 최근 해 기준입니다. 순위가 높다고 늘 좋은 것은 아닙니다(예: 실업률).</p>${SRC}</div>
+<p class="cr-note">한국 순위는 인구 100만 명 이상 나라끼리 값이 큰 순서로 센 것이며, 지표마다 자료가 충분한 가장 최근 해 기준입니다. 순위가 높다고 늘 좋은 것은 아닙니다(예: 실업률).</p>${pub ? SRC_PUB : SRC}${pub ? `<a class="more" href="/korea" style="display:inline-block;margin-top:14px;font-weight:800">국내 시군구 통계는 우리 동네 통계 지도에서 보기 →</a>` : ""}</div>
 <script>window.WVER="${BUILD_VER}";(function(){var g=function(i){return document.getElementById(i);},IDX=null;
 g("hc").addEventListener("click",function(e){var b=e.target.closest("button[data-f]");if(!b)return;var f=b.getAttribute("data-f");[].forEach.call(g("hc").children,function(x){x.classList.toggle("on",x===b);});[].forEach.call(g("hg").children,function(c){var ok=f==="all"||c.getAttribute("data-tag")===f||c.getAttribute("data-pos")===f;c.style.display=ok?"":"none";});});
 var q=g("hq"),s=g("hs");

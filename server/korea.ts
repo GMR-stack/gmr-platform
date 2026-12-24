@@ -190,7 +190,7 @@ export function registerKorea(app: Express, h: KoreaHelpers) {
 <aside class="kr-side" id="side" aria-live="polite"></aside></div>
 <p class="kr-src">시군구는 시·군·자치구 229곳 기준입니다. 구가 있는 시(수원·포항 등)는 시 하나로 보여 주고, 제주시·서귀포시처럼 따로 집계하지 않는 지표나 자료가 없는 해는 회색입니다. 최근 해 값은 잠정치일 수 있습니다.</p>
 <p class="kr-src" id="srcl"></p>
-<p class="kr-src">자료: 국가데이터처(통계청) 국가통계포털(KOSIS, https://kosis.kr) 국내통계. 지도 경계: 통계청 SGIS 행정동 경계(공공누리 제1유형)를 vuski/admdongkor(CC BY 4.0)가 가공한 것을 GMR이 다시 합치고 단순화함. 색칠·순위는 GMR이 가공한 것으로 통계청의 공식 입장이 아닙니다.</p></div>
+<p class="kr-src">자료: 국가데이터처(통계청) 국가통계포털(KOSIS, https://kosis.kr) 국내통계. 지도 경계: 통계청 SGIS 행정동 경계(공공누리 제1유형)를 vuski/admdongkor(CC BY 4.0)가 가공한 것을 GMR이 다시 합치고 단순화함. 색칠·순위는 GMR이 가공한 것으로 통계청의 공식 입장이 아닙니다.</p>${pub ? `<p class="kr-src"><a href="/world" style="font-weight:800">한국이 세계 몇 위인지는 세계 속 한국, 숫자로 보기에서 →</a></p>` : ""}</div>
 <script>${JS}</script>`;
     h.send(res, 200, h.layout({ title: "우리 동네 통계 지도 | GMR", description: "출산율·고령인구 비율·1인 가구·재정자립도 등 국가 통계를 전국 시군구 지도에 칠하고, 우리 동네가 전국 몇 위인지 확인해 봅니다.", canonical: `${h.site}${pub ? "/korea" : "/studio/korea"}`, body, wide: true, noindex: !pub }));
   });

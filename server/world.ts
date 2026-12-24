@@ -94,12 +94,13 @@ function lbl(i){return i.name===i.tname?i.name:i.tname+" · "+i.name;}
 function val(iso,y){var o=DATA.data[st.ind][iso];return o&&o[y]!=null?o[y]:null;}
 function yearsOf(){var s={};var d=DATA.data[st.ind];for(var k in d)for(var y in d[k])s[y]=1;return Object.keys(s).sort();}
 function name(iso){var c=DATA.countries[iso];return c?c.ko:"";}
-function table(){var y=st.year,rows=[];for(var iso in DATA.countries){var v=val(iso,y);if(v!=null)rows.push({iso:iso,v:v});}rows.sort(function(a,b){return b.v-a.v;});rows.forEach(function(r,i){r.rank=i+1;});return rows;}
-var T=[],RK={},BV=null,SCALE=null,NIDX={};
+// 순위는 인구 100만 명 이상 나라끼리(기준 나라는 항상 포함). 작은 나라는 색칠·값만 보이고 순위에서 뺀다.
+function table(){var y=st.year,rows=[];SMALLS=[];for(var iso in DATA.countries){var v=val(iso,y);if(v==null)continue;var r={iso:iso,v:v};if(POP&&iso!==st.base&&POP[iso]!=null&&POP[iso]<1e6){r.small=true;SMALLS.push(r);}else rows.push(r);}rows.sort(function(a,b){return b.v-a.v;});rows.forEach(function(r,i){r.rank=i+1;});return rows;}
+var T=[],RK={},BV=null,SCALE=null,NIDX={},POP=null,SMALLS=[];
 function findIso(v){return NIDX[String(v||"").replace(/\s/g,"")]||null;}
 function setBase(iso){st.base=iso||"";st.mode=iso?"compare":"value";g("bs").value=iso?name(iso):"";var mb=document.querySelectorAll("[data-mode]");for(var j=0;j<mb.length;j++)mb[j].classList.toggle("on",mb[j].getAttribute("data-mode")===st.mode);paint();}
 function build(){
-  T=table();RK={};T.forEach(function(r){RK[r.iso]=r;});
+  T=table();RK={};T.concat(SMALLS).forEach(function(r){RK[r.iso]=r;});
   var bv=RK[st.base];BV=bv?bv.v:null;
   SCALE=null;
   if(st.mode==="value"){var n=T.length,vs=T.map(function(r){return r.v;}).sort(function(a,b){return a-b;});SCALE=[1,2,3,4].map(function(k){return vs[Math.min(n-1,Math.floor(n*k/5))];});}
@@ -149,9 +150,9 @@ function summary(){
   var ind=IND(),k=RK[st.base],h="";
   if(st.mode==="compare"&&BV!=null&&SCALE){
     var eqn=T.length-1-SCALE.nh-SCALE.nl;
-    h='<b>'+name(st.base)+'</b>('+fmt(BV)+uTxt(ind)+')보다 높은 나라 <b style="color:#c9392a">'+SCALE.nh+'개</b>, 낮은 나라 <b style="color:#2f63c4">'+SCALE.nl+'개</b>, 비슷한 나라(±2% 이내) '+eqn+'개 · 전체 '+T.length+'개국 중 <b>'+(k?k.rank+'위':'-')+'</b> · '+st.year+'년 '+lbl(ind);
+    h='<b>'+name(st.base)+'</b>('+fmt(BV)+uTxt(ind)+')보다 높은 나라 <b style="color:#c9392a">'+SCALE.nh+'개</b>, 낮은 나라 <b style="color:#2f63c4">'+SCALE.nl+'개</b>, 비슷한 나라(±2% 이내) '+eqn+'개 · 인구 100만 명 이상 '+T.length+'개국 중 <b>'+(k?k.rank+'위':'-')+'</b> · '+st.year+'년 '+lbl(ind);
   }else if(k){
-    h='<b>'+name(st.base)+'</b>은(는) '+st.year+'년 '+lbl(ind)+' <b>'+T.length+'개국 중 '+k.rank+'위</b> ('+fmt(k.v)+uTxt(ind)+')';
+    h='<b>'+name(st.base)+'</b>은(는) '+st.year+'년 '+lbl(ind)+' <b>인구 100만 명 이상 '+T.length+'개국 중 '+k.rank+'위</b> ('+fmt(k.v)+uTxt(ind)+')';
   }
   g("sum").innerHTML=h;
 }
@@ -178,18 +179,18 @@ function side(){
     var iso=st.sel,r=RK[iso];
     h+='<h2>'+name(iso)+'</h2><p class="sub">'+DATA.countries[iso].en+' · '+st.year+'년 '+lbl(ind)+'</p>';
     if(r){
-      h+='<div class="wd-big">'+fmt(r.v)+'<small>'+uTxt(ind)+'</small></div><div class="wd-rk">세계 <b>'+T.length+'개국 중 '+r.rank+'위</b></div>';
+      h+='<div class="wd-big">'+fmt(r.v)+'<small>'+uTxt(ind)+'</small></div>'+(r.small?'<div class="wd-rk">인구 100만 명 미만이라 순위에서 뺐습니다</div>':'<div class="wd-rk">세계 <b>'+T.length+'개국 중 '+r.rank+'위</b></div>');
       if(iso!==st.base&&BV!=null){
         var d=r.v-BV,pc=BV?Math.abs(d)/Math.abs(BV)*100:0,cls=Math.abs(d)<=Math.abs(BV)*0.02?"eq":d>0?"hi":"lo";
         var b=RK[st.base];
-        h+='<div class="wd-diff '+cls+'"><b>'+name(st.base)+'</b> 대비 '+(cls==="eq"?'비슷합니다':'<b>'+(d>0?'+':'-')+fmt(Math.abs(d))+uTxt(ind)+'</b> ('+pc.toFixed(pc<10?1:0)+'% '+(d>0?'높음':'낮음')+')')+'<br>순위로는 '+Math.abs(r.rank-b.rank)+'계단 '+(r.rank<b.rank?'위':r.rank>b.rank?'아래':'같음')+'</div>';
+        h+='<div class="wd-diff '+cls+'"><b>'+name(st.base)+'</b> 대비 '+(cls==="eq"?'비슷합니다':'<b>'+(d>0?'+':'-')+fmt(Math.abs(d))+uTxt(ind)+'</b> ('+pc.toFixed(pc<10?1:0)+'% '+(d>0?'높음':'낮음')+')')+(r.small||!b?'':'<br>순위로는 '+Math.abs(r.rank-b.rank)+'계단 '+(r.rank<b.rank?'위':r.rank>b.rank?'아래':'같음'))+'</div>';
       }
     }else h+='<p>이 해에는 값이 없습니다.</p>';
     h+=spark(iso);
     if(iso!==st.base)h+='<button type="button" class="wd-btn" id="mkbase">'+name(iso)+' 기준으로 비교하기</button>';
     h+=' <button type="button" class="wd-btn" id="clr" style="border-color:#cfd6de;color:#667">선택 해제</button>';
   }else{
-    h+='<h2>'+lbl(ind)+' 순위</h2><p class="sub">'+st.year+'년 · 나라를 누르면 자세히 볼 수 있습니다</p>';
+    h+='<h2>'+lbl(ind)+' 순위</h2><p class="sub">'+st.year+'년 · 인구 100만 명 이상 '+T.length+'개국 · 나라를 누르면 자세히 볼 수 있습니다</p>';
     function row(x){return'<li data-iso="'+x.iso+'" class="'+(x.iso===st.base?'me':'')+'"><span class="r">'+x.rank+'</span><span class="n">'+name(x.iso)+'</span><span class="v">'+fmt(x.v)+'</span></li>';}
     if(st.all){
       h+='<div class="wd-all" id="allbox"><ul class="wd-list">'+T.map(row).join("")+'</ul></div><button type="button" class="wd-btn" id="less">접기</button>';
@@ -244,7 +245,7 @@ function init(){
     if(t.tagName==="path"&&t.getAttribute("data-id")){
       var iso=t.getAttribute("data-id"),r=RK[iso],ind=IND();
       var nm=DATA.countries[iso]?DATA.countries[iso].ko:t.getAttribute("data-n");
-      var tx='<b>'+nm+'</b><br>'+(r?fmt(r.v)+uTxt(ind)+' · '+r.rank+'위':'자료 없음');
+      var tx='<b>'+nm+'</b><br>'+(r?fmt(r.v)+uTxt(ind)+(r.small?' · 순위 제외(인구 100만 미만)':' · '+r.rank+'위'):'자료 없음');
       if(st.mode==="compare"&&r&&BV!=null&&iso!==st.base){var d=r.v-BV;tx+='<br>'+name(st.base)+' 대비 '+(d>0?'+':'')+fmt(d);}
       tip.innerHTML=tx;tip.style.display="block";
       var x=ev.clientX-box.left+14,y=ev.clientY-box.top+14;if(x>box.width-170)x-=190;tip.style.left=x+"px";tip.style.top=y+"px";
@@ -333,12 +334,12 @@ function srcName(i){return i.src==="undp"?"UNDP":"세계은행";}
 function plainSentence(){
   var ind=IND(),r=RK[st.base],n=T.length,u=uTxt(ind).replace(/^ /,"");
   if(st.mode==="compare"&&r){
-    var s=st.year+"년 "+lbl(ind)+" 기준 "+eun(name(st.base))+" "+fmt(r.v)+(u?" "+u:"")+"로 전 세계 "+n+"개국 중 "+r.rank+"위(상위 "+(r.rank/n*100).toFixed(1)+"%)입니다. ";
+    var s=st.year+"년 "+lbl(ind)+" 기준 "+eun(name(st.base))+" "+fmt(r.v)+(u?" "+u:"")+"로 인구 100만 명 이상 "+n+"개국 중 "+r.rank+"위(상위 "+(r.rank/n*100).toFixed(1)+"%)입니다. ";
     s+=r.rank===1?"세계에서 가장 높습니다. ":"이보다 높은 나라는 "+(r.rank-1)+"개국입니다. ";
     return s+"(자료: "+srcName(ind)+", GMR 가공)";
   }
   var t=T.slice(0,3).map(function(x){return name(x.iso)+"("+fmt(x.v)+")";}).join(", ");
-  return st.year+"년 "+lbl(ind)+" 값이 가장 높은 나라는 "+t+" 순입니다. 비교 대상은 "+n+"개국입니다. (자료: "+srcName(ind)+", GMR 가공)";
+  return st.year+"년 "+lbl(ind)+" 값이 가장 높은 나라는 "+t+" 순입니다. 비교 대상은 인구 100만 명 이상 "+n+"개국입니다. (자료: "+srcName(ind)+", GMR 가공)";
 }
 function cutSrc(t){var i=t.indexOf(" (자료:");return i>0?t.slice(0,i):t;}
 function wrapT(x,t,px,py,w,lh){var ws=String(t).split(" "),l="",yy=py;ws.forEach(function(wd){var tt=l?l+" "+wd:wd;if(x.measureText(tt).width>w&&l){x.fillText(l,px,yy);l=wd;yy+=lh;}else l=tt;});x.fillText(l,px,yy);return yy+lh;}
@@ -408,8 +409,8 @@ function wireTools(){
   g("vx").onclick=function(){setVert(false);};
   document.addEventListener("keydown",function(e){if(e.key==="Escape")setVert(false);});
 }
-Promise.all([fetch("/world/geo.json?v="+(window.WVER||"")).then(function(r){return r.json();}),fetch("/world/index.json?v="+(window.WVER||"")).then(function(r){return r.json();}),fetch("/world/ind/hdi.json?v="+(window.WVER||"")).then(function(r){return r.json();})]).then(function(a){
-  GEO=a[0];DATA=a[1];DATA.data={hdi:a[2].data};fillControls();drawPicks();wireFind();init();wire();wireTools();fillYears();paint();g("ld").style.display="none";var hm=/ind=([a-z0-9_]+)(?:&y=([0-9]{4}))?/.exec(location.hash||"");if(hm&&IMAP[hm[1]])chooseInd(hm[1],hm[2]);
+Promise.all([fetch("/world/geo.json?v="+(window.WVER||"")).then(function(r){return r.json();}),fetch("/world/index.json?v="+(window.WVER||"")).then(function(r){return r.json();}),fetch("/world/ind/hdi.json?v="+(window.WVER||"")).then(function(r){return r.json();}),fetch("/world/ind/sp_pop_totl.json?v="+(window.WVER||"")).then(function(r){return r.json();}).catch(function(){return{data:{}};})]).then(function(a){
+  GEO=a[0];DATA=a[1];DATA.data={hdi:a[2].data};POP={};var pd=a[3].data||{};for(var pk in pd){var pys=Object.keys(pd[pk]).sort();POP[pk]=pd[pk][pys[pys.length-1]];}fillControls();drawPicks();wireFind();init();wire();wireTools();fillYears();paint();g("ld").style.display="none";var hm=/ind=([a-z0-9_]+)(?:&y=([0-9]{4}))?/.exec(location.hash||"");if(hm&&IMAP[hm[1]])chooseInd(hm[1],hm[2]);
 }).catch(function(){g("ld").textContent="지도를 불러오지 못했습니다. 새로고침해 주세요.";});
 })();
 `;
@@ -481,6 +482,9 @@ export function registerWorld(app: Express, h: WorldHelpers) {
     const idx = JSON.parse(index || "{}");
     const cy = new Date().getFullYear();
     const rows: any[] = [];
+    // 순위는 인구 100만 명 이상 나라끼리(한국은 항상 포함) — /world 카드·영상과 같은 기준
+    const pop: Record<string, number> = {};
+    try { const pd = JSON.parse(fs.readFileSync(path.join(dir, "ind", "sp_pop_totl.json"), "utf-8")).data; for (const k in pd) { const ys = Object.keys(pd[k]).sort(); pop[k] = pd[k][ys[ys.length - 1]]; } } catch {}
     for (const i of idx.indicators || []) {
       let d: any; try { d = JSON.parse(fs.readFileSync(path.join(dir, "ind", `${i.id}.json`), "utf-8")).data; } catch { continue; }
       const cnt: Record<string, number> = {}; let mx = 0;
@@ -488,13 +492,13 @@ export function registerWorld(app: Express, h: WorldHelpers) {
       const ys = Object.keys(cnt).filter((y) => +y <= cy && cnt[y] >= mx * 0.8).sort().reverse();
       for (const y of ys) {
         const kv = d["410"]?.[y]; if (typeof kv !== "number") continue;
-        let k = 1, n = 0; for (const c in d) { const v = d[c][y]; if (typeof v === "number") { n++; if (v > kv) k++; } }
+        let k = 1, n = 0; for (const c in d) { const v = d[c][y]; if (typeof v !== "number") continue; if (c !== "410" && pop[c] != null && pop[c] < 1e6) continue; n++; if (v > kv) k++; }
         if (n >= 60) rows.push({ id: i.id, m: i.name, t: i.tname, c: i.cat, u: i.unit || "", d: i.dec, y, v: kv, k, n });
         break;
       }
     }
     const data = JSON.stringify({ rows, cats: idx.cats || {} }).replace(/</g, "\\u003c");
-    rankHtml = `${WORLD_CSS}${CSS}<div class="rk-wrap"><h1>한국의 세계 순위표</h1><p class="meta">세계은행·UNDP 지표 ${rows.length}개에서 한국이 몇 번째로 큰 값인지 모았습니다. 순위가 높다고 늘 좋은 것은 아닙니다. 자살률·실업률·물가 상승률처럼 낮을수록 좋은 지표도 있어서, '값이 큰 순서'로만 매겼습니다. 항목을 누르면 세계 지도에서 한국과 다른 나라를 비교해 볼 수 있습니다.</p>${worldTabs("rank")}
+    rankHtml = `${WORLD_CSS}${CSS}<div class="rk-wrap"><h1>한국의 세계 순위표</h1><p class="meta">세계은행·UNDP 지표 ${rows.length}개에서 한국이 몇 번째로 큰 값인지 모았습니다. 순위는 인구 100만 명 이상 나라끼리 센 것입니다. 순위가 높다고 늘 좋은 것은 아닙니다. 자살률·실업률·물가 상승률처럼 낮을수록 좋은 지표도 있어서, '값이 큰 순서'로만 매겼습니다. 항목을 누르면 세계 지도에서 한국과 다른 나라를 비교해 볼 수 있습니다.</p>${worldTabs("rank")}
 <div class="rk-sum" id="sum"></div>
 <div class="rk-bar"><span class="wd-seg" id="grp"></span></div>
 <div class="rk-bar"><select id="cat" aria-label="분야"></select><input id="q" type="search" placeholder="지표 검색 (예: 출산, 소득)" aria-label="지표 검색" autocomplete="off"><select id="ord" aria-label="정렬"><option value="asc">값이 큰 순서</option><option value="desc">값이 작은 순서</option></select><span id="cnt" style="font-size:14px;color:#667"></span></div>
@@ -534,7 +538,7 @@ export function registerWorld(app: Express, h: WorldHelpers) {
 <div class="wd-leg" id="leg"></div><div class="wd-sum" id="sum"></div></div>
 <aside class="wd-side" id="side" aria-live="polite"></aside></div>
 <div class="wd-vsrc">출처: 세계은행·UNDP, GMR 가공 · globalmarketradar.com/world</div>
-<div class="wd-note"><p class="meta">지도에서 보이지 않는 작은 나라는 위의 '나라 찾기'에서 고를 수 있습니다. 휠이나 두 손가락으로 확대하고 끌어서 옮길 수 있습니다.</p><p class="wd-src">영상·블로그·카드뉴스 등에 이 화면이나 저장한 이미지를 쓸 때는 '출처: 세계은행·UNDP, GMR 가공'을 함께 적어 주세요. 저장 이미지에는 이 출처가 이미 들어 있습니다. 이미지는 지금 보이는 지도 화면(확대·이동한 상태) 그대로 저장됩니다.</p><p class="wd-src">출처: 세계은행(World Bank, 세계개발지표 WDI, CC BY 4.0), UNDP(인간개발보고서 자료, CC BY 3.0 IGO). 순위·색칠·기준 나라 비교는 GMR이 가공한 것으로, 세계은행·UNDP의 공식 입장이 아닙니다.</p></div></div>
+<div class="wd-note"><p class="meta">지도에서 보이지 않는 작은 나라는 위의 '나라 찾기'에서 고를 수 있습니다. 휠이나 두 손가락으로 확대하고 끌어서 옮길 수 있습니다.</p>${pub ? "" : `<p class="wd-src">영상·블로그·카드뉴스 등에 이 화면이나 저장한 이미지를 쓸 때는 '출처: 세계은행·UNDP, GMR 가공'을 함께 적어 주세요. 저장 이미지에는 이 출처가 이미 들어 있습니다. 이미지는 지금 보이는 지도 화면(확대·이동한 상태) 그대로 저장됩니다.</p>`}<p class="wd-src">출처: 세계은행(World Bank, 세계개발지표 WDI, CC BY 4.0), UNDP(인간개발보고서 자료, CC BY 3.0 IGO). 순위는 인구 100만 명 이상 나라끼리 센 것입니다(작은 나라는 색칠만 하고 순위에서 뺌). 순위·색칠·기준 나라 비교는 GMR이 가공한 것으로, 세계은행·UNDP의 공식 입장이 아닙니다.</p></div></div>
 <script>window.WVER="${BUILD_VER}";${PAGE_JS}</script>`;
     h.send(res, 200, h.layout({ title: "세계 지도로 탐색하기 | GMR", description: "인간개발지수·기대수명·교육기간·소득을 세계 지도에 색으로 칠하고, 한국을 기준으로 높은 나라와 낮은 나라를 비교해 봅니다.", canonical: `${h.site}${B}/map`, body, wide: true, noindex: !pub }));
   });
