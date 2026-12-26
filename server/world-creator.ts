@@ -95,7 +95,7 @@ function head(x,W,pad,title,sub,vert,dark){
   x.fillStyle=SB;x.font="600 "+(vert?30:25)+"px "+FONT;y=wrapT(x,sub,pad,y,W-2*pad,vert?38:32);
   return y;
 }
-function SF(H,vert){return vert?Math.round(H*0.15):0;}
+function SF(H,vert){return vert?Math.round(H*(window.PUB?0.15:0.27)):0;}
 function foot(x,W,H,pad,I,vert,dark,extra){
   var off=SF(H,vert);
   var TX=dark?"#ffffff":"#17324a",SB=dark?"#a9b6c2":"#667";
@@ -324,22 +324,28 @@ function frame(){
   var title=ttlOf(st.asc&&!pm?lblC(I)+LL(" 가장 낮은 나라"," lowest countries")+" TOP "+N:lblC(I)+LL(" 순위"," ranking")+(pm?"":" TOP "+N)),sub=subOf((pm?LL("고른 "+st.isos.length+"개국 비교 · 막대 옆은 세계 순위",st.isos.length+" countries compared · world rank beside each bar"):(st.asc?LL("값이 작은 "+N+"개국","Lowest "+N+" countries"):LL("값이 큰 상위 "+N+"개국","Top "+N+" countries")))+(unL(I)?LL(" · 단위 "," · Unit: ")+unL(I):"")+(st.noSmall&&!pm?" · "+fl():""));
   var yy=head(x,W,pad,title,sub,vert,dark);
   var area0=yy+(vert?24:12),area1=vert?H-pad-SF(H,true)-225:H-pad-80,rh=Math.min((area1-area0)/N,vert?190:120);
-  var flagW=vert?60:56,nameX=pad+flagW+16,nameW=vert?250:300,bx=nameX+nameW,valW=vert?210:190,bw=W-pad-valW-bx;
+  var sz=vert&&!window.PUB,RL=sz?W-170:W-pad;
+  var flagW=vert?60:56,nameX=pad+flagW+16,nameW=vert?250:300,bx=nameX+nameW,valW=vert?210:190,bw=sz?RL-bx:W-pad-valW-bx;
   var list=[];for(var q in POS)list.push(q);list.sort(function(a,b){return POS[a].y-POS[b].y;});
+  x.save();x.beginPath();x.rect(0,area0-8,W,area1-area0+12);x.clip();
   list.forEach(function(iso){
     var o=POS[iso],bh=rh*0.74,by=area0+o.y*rh+(rh-bh)/2,w=Math.max(3,Math.max(0,o.v)/SMAX*bw),kor=!!FOC()&&iso===FOC();
     x.fillStyle=colOf(iso);rr(x,bx,by,w,bh,6);x.fill();
     var fw=Math.min(flagW,bh*1.2);drawFlag(x,iso,pad,by+(bh-fw*0.75)/2,fw,frame);
-    x.fillStyle=kor?"#f2b705":TX;x.font="800 "+Math.min(vert?38:32,Math.floor(bh*0.5))+"px "+FONT;x.textAlign="left";x.fillText(cutT(x,nm(iso),nameW-8),nameX,by+bh*0.66);
-    x.fillStyle=TX;var vt=fmtN(o.v,I.dec);x.fillText(vt,bx+w+14,by+bh*0.66);
-    if(pm){var tw=x.measureText(vt).width;x.fillStyle=SB;x.font="700 "+Math.floor(bh*0.28)+"px "+FONT;x.fillText(LL("세계 "+wrk(o.v)+"위"+(st.asc?"(낮은 순)":""),"World #"+wrk(o.v)+(st.asc?" (lowest)":"")),bx+w+14,by+bh*0.66+Math.floor(bh*0.3));}
+    x.fillStyle=kor?"#f2b705":TX;var nfs=Math.min(vert?38:32,Math.floor(bh*0.5));x.font="800 "+nfs+"px "+FONT;while(nfs>24&&x.measureText(nm(iso)).width>nameW-8){nfs-=2;x.font="800 "+nfs+"px "+FONT;}x.textAlign="left";x.fillText(cutT(x,nm(iso),nameW-8),nameX,by+bh*0.66);
+    var vt=fmtN(o.v,I.dec),vtw=x.measureText(vt).width,inb=sz&&bx+w+14+vtw>RL,vx=inb?bx+w-14:bx+w+14;
+    if(inb){x.textAlign="right";x.lineWidth=6;x.strokeStyle="rgba(0,0,0,0.55)";x.strokeText(vt,vx,by+bh*0.66);x.fillStyle="#ffffff";}else x.fillStyle=TX;
+    x.fillText(vt,vx,by+bh*0.66);
+    if(pm){x.fillStyle=inb?"#ffffff":SB;x.font="700 "+Math.floor(bh*0.28)+"px "+FONT;x.fillText(LL("세계 "+wrk(o.v)+"위"+(st.asc?"(낮은 순)":""),"World #"+wrk(o.v)+(st.asc?" (lowest)":"")),vx,by+bh*0.66+Math.floor(bh*0.3));}
+    x.textAlign="left";
   });
+  x.restore();
   if(vert){
     var ry0=area1+16;
-    x.fillStyle=TX;x.font="800 130px "+FONT;x.textAlign="right";x.fillText(yr,W-pad,ry0+120);x.textAlign="left";
+    x.fillStyle=TX;x.font="800 "+(sz?112:130)+"px "+FONT;x.textAlign="right";x.fillText(yr,sz?RL:W-pad,ry0+(sz?108:120));x.textAlign="left";
     var fo=FOC(),kv=fo&&SER[fo]?valAt(SER[fo],T):null;
     if(kv!=null){
-      var bw2=W-2*pad-330,bh2=112,krk=wrk(kv);
+      var bw2=sz?RL-pad-290:W-2*pad-330,bh2=112,krk=wrk(kv);
       x.fillStyle=dark?"#1a2c3c":"#eef2f6";rr(x,pad,ry0,bw2,bh2,14);x.fill();x.strokeStyle="#f2b705";x.lineWidth=3;rr(x,pad,ry0,bw2,bh2,14);x.stroke();
       drawFlag(x,fo,pad+18,ry0+(bh2-54)/2,72,frame);
       x.fillStyle="#f2b705";x.font="800 36px "+FONT;x.fillText(cutT(x,LL(nm(fo)+" "+krk+"위"+(st.asc?"(낮은 순)":""),nm(fo)+" #"+krk+(st.asc?" (lowest first)":"")),bw2-130),pad+108,ry0+48);
