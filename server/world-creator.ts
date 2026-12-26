@@ -3,6 +3,7 @@ import path from "node:path";
 import type { Express, Request, Response } from "express";
 import type { WorldHelpers } from "./world";
 import { TOPICS, type Tool } from "./world-topics";
+import { EN_B, META_EN, EN_CLIENT, enBody, enTabs, enChrome, addHreflang, buildHubEn } from "./world-en";
 
 // 세계 지도 도구 모음: 첫 화면(/world, 주제 카드), 비교 카드, 순위 경주, 순위 변화 선, 움직이는 지도.
 // 자료는 /world/index.json, /world/ind/*.json 을 브라우저에서 읽어 캔버스에 그린다. 서버는 저장하지 않는다.
@@ -95,12 +96,12 @@ function head(x,W,pad,title,sub,vert,dark){
   x.fillStyle=SB;x.font="600 "+(vert?30:25)+"px "+FONT;y=wrapT(x,sub,pad,y,W-2*pad,vert?38:32);
   return y;
 }
-function SF(H,vert){return vert?Math.round(H*(window.PUB?0.15:0.27)):0;}
+function SF(H,vert){return vert?Math.round(H*(window.PUB?0.03:0.27)):0;}
 function foot(x,W,H,pad,I,vert,dark,extra){
   var off=SF(H,vert);
   var TX=dark?"#ffffff":"#17324a",SB=dark?"#a9b6c2":"#667";
   x.fillStyle=SB;x.font="500 "+(vert?23:19)+"px "+FONT;x.textAlign="left";x.fillText(LL("출처: ","Source: ")+srcLong(I)+LL(", GMR 가공",", processed by GMR")+(extra?" · "+extra:""),pad,H-pad-off-(vert?40:24));
-  x.fillStyle=TX;x.font="800 "+(vert?30:25)+"px "+FONT;x.fillText("GMR · globalmarketradar.com/world",pad,H-pad-off+(vert?4:6));
+  x.fillStyle=TX;x.font="800 "+(vert?30:25)+"px "+FONT;x.fillText("GMR · globalmarketradar.com"+LL("/world","/en/world"),pad,H-pad-off+(vert?4:6));
 }
 `;
 const PLAYER = String.raw`var T=0,playing=false,last=0,rec=null;
@@ -253,7 +254,7 @@ function draw(){
   L.forEach(function(a,i){
     var ry=top+i*rh,bh=rh*0.5,by=ry+(rh-bh)/2,kor=!!FOC()&&a.iso===FOC();
     drawFlag(x,a.iso,pad,by+bh/2-flagW*0.375,flagW,draw);
-    x.fillStyle=kor?KR:TX;x.font="800 "+(vert?40:sq?36:34)+"px "+FONT;x.textAlign="left";x.fillText(cutT(x,nm(a.iso),nameW-10),nameX,by+bh*0.55);
+    x.fillStyle=kor?KR:TX;var cfs=vert?40:sq?36:34;x.font="800 "+cfs+"px "+FONT;while(cfs>22&&x.measureText(nm(a.iso)).width>nameW-10){cfs-=2;x.font="800 "+cfs+"px "+FONT;}x.textAlign="left";x.fillText(cutT(x,nm(a.iso),nameW-10),nameX,by+bh*0.55);
     if(a.r){x.fillStyle=SB;x.font="600 "+(vert?25:22)+"px "+FONT;x.fillText(LL("세계 "+a.r.rank+"위 / "+R.n+"개국","World #"+a.r.rank+" of "+R.n),nameX,by+bh*0.55+(vert?38:32));}
     x.fillStyle=TRK;rr(x,bx,by,bw,bh,8);x.fill();
     if(a.r){var w=Math.max(8,Math.abs(a.r.v)/span*bw);x.fillStyle=kor?KR:BAR;rr(x,bx,by,w,bh,8);x.fill();
@@ -267,7 +268,7 @@ function renderChips(){g("chips").innerHTML=st.isos.map(function(i){return'<span
 function redraw(){preloadFlags(st.isos,draw);}
 function setInd(id,yr){
   st.id=id;loadInd(id,function(d){D=d;var ys=yearsOf(d).filter(function(y){return y<=String(new Date().getFullYear());});st.year=(yr&&ys.indexOf(yr)>=0)?yr:defYear(d,ys);
-    g("yr").innerHTML=ys.slice().reverse().map(function(y){return'<option value="'+y+'"'+(y===st.year?" selected":"")+">"+y+"년</option>";}).join("");redraw();});
+    g("yr").innerHTML=ys.slice().reverse().map(function(y){return'<option value="'+y+'"'+(y===st.year?" selected":"")+">"+y+LL("년","")+"</option>";}).join("");redraw();});
 }
 function addC(iso){if(!iso||st.isos.indexOf(iso)>=0)return;if(st.isos.length>=8){alert("나라는 8개까지 고를 수 있습니다.");return;}st.isos.push(iso);renderChips();redraw();}
 boot(function(){
@@ -275,7 +276,8 @@ boot(function(){
   var P=initPicker({onPick:function(id){setInd(id);}});PK=P;
   var h=hashP();
   if(h.isos){var l=h.isos.split(",").filter(function(i){return IDX.countries[i];}).slice(0,8);if(l.length)st.isos=l;}
-  if(h.ratio&&{wide:1,sq:1,tall:1}[h.ratio])st.ratio=h.ratio;if(h.theme==="dark")st.theme="dark";if(h.title)st.ttl=h.title;if(h.sub)st.sub=h.sub;if(h.lang==="en")st.lang="en";setLang();g("lang").value=st.lang||"ko";g("lang").onchange=function(){st.lang=this.value;setLang();draw();};
+  if(h.ratio&&{wide:1,sq:1,tall:1}[h.ratio])st.ratio=h.ratio;
+  if(window.PUB&&window.innerWidth<900&&st.ratio==="wide")st.ratio="sq";if(h.theme==="dark")st.theme="dark";if(h.title)st.ttl=h.title;if(h.sub)st.sub=h.sub;if(h.lang==="en")st.lang="en";setLang();g("lang").value=st.lang||"ko";g("lang").onchange=function(){st.lang=this.value;setLang();draw();};
   g("ratio").value=st.ratio;g("theme").value=st.theme;g("ttl").value=st.ttl;g("sub").value=st.sub;initFilt(h);initFocus(h);setCanvasClass();
   renderChips();
   g("cin").oninput=function(){var i=findC(this.value);if(i){addC(i);this.value="";}};
@@ -353,7 +355,7 @@ function frame(){
     }
   }
   foot(x,W,H,pad,I,vert,dark);
-  g("sl").value=Math.round(T*100);g("yl").textContent=yr+"년";
+  g("sl").value=Math.round(T*100);g("yl").textContent=yr+LL("년","");
 }
 function setInd(id){
   st.id=id;pPause();
@@ -445,7 +447,7 @@ function frame(){
   var yr=YS[yi0];
   x.fillStyle=TX;x.font="800 "+(vert?120:96)+"px "+FONT;x.textAlign="right";x.fillText(yr,W-pad,vert?H-pad-120-SF(H,true):pad+86);x.textAlign="left";
   foot(x,W,H,pad,I,vert,dark);
-  g("sl").value=Math.round(T*100);g("yl").textContent=yr+"년";
+  g("sl").value=Math.round(T*100);g("yl").textContent=yr+LL("년","");
 }
 function renderChips(){g("chips").innerHTML=st.isos.map(function(i){return'<span class="cr-chip">'+IDX.countries[i].ko+' <button type="button" data-x="'+i+'" aria-label="빼기">✕</button></span>';}).join("")||'<span style="color:#778;font-size:13px">나라를 추가해 주세요</span>';}
 function warm(cb){preloadFlags(st.isos,cb);}
@@ -533,7 +535,7 @@ function frame(){
     x.textAlign="right";x.fillText(vs,px+pw,ry+rh*0.62);x.textAlign="left";ry+=rh;
   });
   foot(x,W,H,pad,I,vert,dark,rows.length+LL("개국"," countries")+(st.noSmall?" ("+fl()+")":""));
-  g("sl").value=Math.round(T*100);g("yl").textContent=yr+"년";
+  g("sl").value=Math.round(T*100);g("yl").textContent=yr+LL("년","");
 }
 function warm(cb){var set={};if(FOC())set[FOC()]=1;for(var yi=0;yi<YS.length;yi++){var rows=[];for(var k in SER){if(skip(k))continue;var v=SER[k][yi];if(v!=null)rows.push({k:k,v:v});}rows.sort(function(a,b){return b.v-a.v;});rows.slice(0,7).forEach(function(r){set[r.k]=1;});}preloadFlags(Object.keys(set),cb);}
 function onOpt(){warm(frame);}
@@ -598,7 +600,7 @@ export const WORLD_CSS = `<style>
 .pub #save,.pub #rec,.pub #tsave,.pub #tvert,.pub .cr-vnote,.pub .st-f:has(#musf),.pub .st-f:has(#fxw),.pub .st-f:has(#ttl),.pub .st-f:has(#sub),.pub .st-f:has(#ratio),.pub .st-f:has(#lang),.pub .st-f:has(#theme){display:none!important}
 </style>`;
 
-export const worldTabs = (on: string, B = "/world") => `<div class="cr-tabs"><a href="${B}"${on === "h" ? ' class="on"' : ""}>주제로 시작</a><a href="${B}/map"${on === "map" ? ' class="on"' : ""}>지도 탐색</a><a href="${B}/rank"${on === "rank" ? ' class="on"' : ""}>한국 순위표</a><a href="${B}/compare"${on === "c" ? ' class="on"' : ""}>나라 비교 카드</a><a href="${B}/race"${on === "r" ? ' class="on"' : ""}>순위 경주</a><a href="${B}/bump"${on === "b" ? ' class="on"' : ""}>순위 변화 선</a><a href="${B}/motion"${on === "m" ? ' class="on"' : ""}>움직이는 지도</a></div>`;
+export const worldTabs = (on: string, B = "/world") => `<div class="cr-tabs"><a href="${B}"${on === "h" ? ' class="on"' : ""}>주제로 시작</a><a href="${B}/map"${on === "map" ? ' class="on"' : ""}>지도 탐색</a><a href="${B}/rank"${on === "rank" ? ' class="on"' : ""}>한국 순위표</a><a href="${B}/compare"${on === "c" ? ' class="on"' : ""}>나라 비교 카드</a><a href="${B}/race"${on === "r" ? ' class="on"' : ""}>순위 경주</a><a href="${B}/bump"${on === "b" ? ' class="on"' : ""}>순위 변화 선</a><a href="${B}/motion"${on === "m" ? ' class="on"' : ""}>움직이는 지도</a>${B === "/world" ? `<a href="/en/world${{ h: "", c: "/compare", r: "/race", b: "/bump", m: "/motion" }[on] ?? ""}" lang="en">English</a>` : ""}</div>`;
 
 const FIND = `<div class="st-f"><label>지표 찾기</label><div class="st-find"><input id="isch" type="search" placeholder="예: 출산, 소득, 인터넷" autocomplete="off" aria-label="지표 검색"><div class="st-sr" id="sr"></div></div></div>
 <div class="st-f"><label>분야</label><select id="cat" aria-label="분야"></select></div><div class="st-f"><label>지표</label><select id="ind" aria-label="지표"></select></div>`;
@@ -625,15 +627,29 @@ interface Rk { k: number; n: number; y: string; }
 export function registerWorldCreator(app: Express, h: WorldHelpers) {
   const dir = path.resolve(process.cwd(), "world-data");
   // 같은 화면을 두 곳에 올린다: /world/* 는 보기 전용(제작 버튼·옵션 숨김), /studio/world/* 는 영상 제작용(검색 제외).
-  const page = (p: string, title: string, description: string, body: string, noindex = false) =>
+  // 공개 화면(/world/*)은 영어판(/en/world/*)과 hreflang으로 짝을 짓는다.
+  const TOOLKEY: Record<string, string> = { c: "compare", r: "race", b: "bump", m: "motion" };
+  const page = (p: string, title: string, description: string, body: string, noindex = false) => {
+    const tool = p.split("/").pop() as string;
+    if (p.startsWith(EN_B)) {
+      const m = META_EN[tool];
+      return app.get(p, (req: Request, res: Response, next: () => void) => {
+        if (h.skip(req)) return next();
+        h.send(res, 200, enChrome(h.layout({ title: `${m.title} | GMR`, description: m.description, canonical: `${h.site}${p}`, body, wide: true }), `${h.site}/world/${tool}`, `${h.site}${p}`));
+      });
+    }
     app.get(p, (req: Request, res: Response, next: () => void) => {
       if (h.skip(req)) return next();
-      h.send(res, 200, h.layout({ title: `${title} | GMR`, description, canonical: `${h.site}${p}`, body, wide: true, noindex }));
+      const html = h.layout({ title: `${title} | GMR`, description, canonical: `${h.site}${p}`, body, wide: true, noindex });
+      h.send(res, 200, noindex ? html : addHreflang(html, `${h.site}${p}`, `${h.site}${EN_B}/${tool}`));
     });
-  for (const pub of [true, false]) {
-  const B = pub ? "/world" : "/studio/world";
-  const studio = (on: string, title: string, intro: string, side: string, main: string, js: string) =>
-    `${WORLD_CSS}<div class="cr${pub ? " pub" : ""}"><h1>${title}</h1><p class="meta">${intro}</p>${worldTabs(on, B)}<div class="st"><aside class="st-side">${side}</aside><section>${main}</section></div>${pub ? SRC_PUB : SRC}</div><script>window.WVER="${BUILD_VER}";window.PUB=${pub};${COMMON}\n${js}</script>`;
+  };
+  for (const [pub, en] of [[true, false], [false, false], [true, true]] as [boolean, boolean][]) {
+  const B = en ? EN_B : pub ? "/world" : "/studio/world";
+  const studio = (on: string, title: string, intro: string, side: string, main: string, js: string) => {
+    if (en) { const m = META_EN[TOOLKEY[on]]; return `${WORLD_CSS}<div class="cr pub"><h1>${m.h1}</h1><p class="meta">${m.intro}</p>${enTabs(on)}${enBody(`<div class="st"><aside class="st-side">${side}</aside><section>${main}</section></div>${SRC_PUB}</div><script>window.WVER="${BUILD_VER}";window.PUB=true;window.EN=true;${COMMON}\n${EN_CLIENT}\n${js}</script>`)}`; }
+    return `${WORLD_CSS}<div class="cr${pub ? " pub" : ""}"><h1>${title}</h1><p class="meta">${intro}</p>${worldTabs(on, B)}<div class="st"><aside class="st-side">${side}</aside><section>${main}</section></div>${pub ? SRC_PUB : SRC}</div><script>window.WVER="${BUILD_VER}";window.PUB=${pub};${COMMON}\n${js}</script>`;
+  };
   const CHIPS = `<div class="st-f"><label>나라 (이름을 입력해 추가)</label><div id="chips"></div><input id="cin" type="text" list="dl" placeholder="나라 이름 입력" autocomplete="off" aria-label="나라 추가"><datalist id="dl"></datalist></div>`;
 
   page(`${B}/compare`, pub ? "나라 비교 카드" : "나라 비교 카드 만들기", pub ? "나라 몇 개를 골라 세계은행·UNDP 지표를 국기와 함께 막대 그래프로 비교합니다." : "나라 몇 개를 골라 세계은행·UNDP 지표를 국기와 함께 막대 그래프 이미지로 비교하고 PNG로 저장합니다.",
@@ -710,7 +726,13 @@ document.addEventListener("click",function(e){if(!e.target.closest(".hub-search"
   };
   app.get("/world", (req: Request, res: Response, next: () => void) => {
     if (h.skip(req)) return next();
-    h.send(res, 200, h.layout({ title: "세계 속 한국, 숫자로 보기 | GMR", description: "세계은행·UNDP 지표로 한국이 세계 몇 위인지, 어떻게 변했는지 지도·순위 경주·비교 그래프로 봅니다.", canonical: `${h.site}/world`, body: buildHub(true), wide: true }));
+    h.send(res, 200, h.layout({ title: "세계 속 한국, 숫자로 보기 | GMR", description: "세계은행·UNDP 지표로 한국이 세계 몇 위인지, 어떻게 변했는지 지도·순위 경주·비교 그래프로 봅니다.", canonical: `${h.site}/world`, body: buildHub(true), wide: true }).replace("</head>", `<link rel="alternate" hreflang="ko" href="${h.site}/world"><link rel="alternate" hreflang="en" href="${h.site}${EN_B}"><link rel="alternate" hreflang="x-default" href="${h.site}${EN_B}"></head>`));
+  });
+  let hubEn = "";
+  app.get(EN_B, (req: Request, res: Response, next: () => void) => {
+    if (h.skip(req)) return next();
+    if (!hubEn) { const idx = JSON.parse(fs.readFileSync(path.join(dir, "index.json"), "utf-8")); hubEn = buildHubEn(WORLD_CSS, enBody(SRC_PUB), idx.indicators.length, BUILD_VER); }
+    h.send(res, 200, enChrome(h.layout({ title: "World Rankings by Country, Animated | GMR", description: "Animated bar chart races, rank charts and world maps for World Bank and UNDP indicators. See where every country ranks and how it changed.", canonical: `${h.site}${EN_B}`, body: hubEn, wide: true }), `${h.site}/world`, `${h.site}${EN_B}`));
   });
   app.get("/studio/world", (req: Request, res: Response, next: () => void) => {
     if (h.skip(req)) return next();
