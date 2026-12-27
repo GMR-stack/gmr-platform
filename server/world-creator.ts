@@ -350,7 +350,7 @@ function frame(){
       var bw2=sz?RL-pad-290:W-2*pad-330,bh2=112,krk=wrk(kv);
       x.fillStyle=dark?"#1a2c3c":"#eef2f6";rr(x,pad,ry0,bw2,bh2,14);x.fill();x.strokeStyle="#f2b705";x.lineWidth=3;rr(x,pad,ry0,bw2,bh2,14);x.stroke();
       drawFlag(x,fo,pad+18,ry0+(bh2-54)/2,72,frame);
-      x.fillStyle="#f2b705";x.font="800 36px "+FONT;x.fillText(cutT(x,LL(nm(fo)+" "+krk+"위"+(st.asc?"(낮은 순)":""),nm(fo)+" #"+krk+(st.asc?" (lowest first)":"")),bw2-130),pad+108,ry0+48);
+      x.fillStyle="#f2b705";var ft=LL(nm(fo)+" "+krk+"위"+(st.asc?"(낮은 순)":""),nm(fo)+" #"+krk+(st.asc?" (lowest)":"")),fz=36;x.font="800 36px "+FONT;while(fz>24&&x.measureText(ft).width>bw2-130){fz-=2;x.font="800 "+fz+"px "+FONT;}x.fillText(cutT(x,ft,bw2-130),pad+108,ry0+48);
       x.fillStyle=TX;x.font="700 30px "+FONT;x.fillText(fmtN(kv,I.dec),pad+108,ry0+90);
     }
   }
