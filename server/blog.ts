@@ -133,7 +133,7 @@ function layout(opts: { title: string; description: string; canonical: string; b
   const ld = opts.jsonLd ? `<script type="application/ld+json">${JSON.stringify(opts.jsonLd).replace(/</g, "\\u003c")}</script>` : "";
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${t}</title><meta name="description" content="${d}">
-<meta name="google-site-verification" content="q488bxxFjQaUip4Kl15ggezdNHRj0fXomMjHrNK6XMI"><meta name="naver-site-verification" content="60c99f5a4ecb2d8158e42de755c89b6f720ea74a">
+<meta name="google-site-verification" content="q488bxxFjQaUip4Kl15ggezdNHRj0fXomMjHrNK6XMI"><meta name="naver-site-verification" content="60c99f5a4ecb2d8158e42de755c89b6f720ea74a"><meta name="naver-site-verification" content="fad8b8138ae726588a58b8ef5695681ce037eabb">
 <link rel="icon" href="/gmr-logo.jpg"><link rel="canonical" href="${opts.canonical}"><link rel="alternate" type="application/rss+xml" title="GMR 블로그" href="${BASE}/rss.xml">${opts.noindex ? '<meta name="robots" content="noindex">' : ""}
 <meta property="og:type" content="${opts.ogType || "website"}"><meta property="og:locale" content="ko_KR"><meta property="og:title" content="${t}"><meta property="og:description" content="${d}"><meta property="og:url" content="${opts.canonical}">
 <style>${CSS}</style>${ld}</head><body>
