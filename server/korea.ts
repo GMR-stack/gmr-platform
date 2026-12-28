@@ -117,7 +117,7 @@ function side(){
  h+="</ul>";
  var keepQ=document.activeElement&&document.activeElement.id==="q";
  $("side").innerHTML=h;
- var qi=$("q");qi.oninput=function(){var pos=qi.selectionStart;side();var n=$("q");n.focus();n.setSelectionRange(pos,pos)};
+ var qi=$("q");qi.oninput=function(){var t=qi.value.replace(/\s/g,"");var li=$("all").querySelectorAll("li");for(var i=0;i<li.length;i++){var n=li[i].querySelector(".n").textContent.replace(/\s/g,"");li[i].style.display=(!t||n.indexOf(t)>=0)?"":"none"}};
  if(keepQ){qi.focus();qi.setSelectionRange(qi.value.length,qi.value.length)}
  var li=$("all").querySelectorAll("li");for(var i=0;i<li.length;i++)li[i].onclick=function(){pick(this.dataset.id)};
  var ob=document.querySelectorAll("#ord button");for(var j=0;j<ob.length;j++)ob[j].onclick=function(){st.asc=this.dataset.o==="asc";side()};
