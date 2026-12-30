@@ -330,7 +330,7 @@ function wire(){
   g("side").addEventListener("click",function(ev){var t=ev.target;if(t.id==="mkbase"){setBase(st.sel);return;}if(t.id==="clr"){clearSel();return;}if(t.id==="more"){st.all=true;side();return;}if(t.id==="less"){st.all=false;side();return;}var li=t.closest&&t.closest("li[data-iso]");if(li)select(li.getAttribute("data-iso"),true);});
 }
 function eun(n){var c=n.charCodeAt(n.length-1);return n+((c>=44032&&c<=55203&&(c-44032)%28!==0)?"은":"는");}
-function srcName(i){return i.src==="undp"?"UNDP":"세계은행";}
+function srcName(i){return i.src==="bf"?"Brand Finance":i.src==="undp"?"UNDP":"세계은행";}
 function plainSentence(){
   var ind=IND(),r=RK[st.base],n=T.length,u=uTxt(ind).replace(/^ /,"");
   if(st.mode==="compare"&&r){
@@ -385,7 +385,7 @@ function saveCard(){
     x.fillStyle="#223";x.font="600 "+(vert?31:25)+"px "+F;
     var ey=wrapT(x,cutSrc(plainSentence()),pad,vert?yy+60:Math.max(ly+56,by-30),vert?W-2*pad:pad+mw-pad,vert?46:36);
     x.font="500 "+(vert?24:20)+"px "+F;x.fillStyle="#778";
-    x.fillText("출처: "+srcName(ind)+(ind.src==="undp"?"(인간개발보고서)":"(세계개발지표 WDI)")+", GMR 가공 · 세계은행·UNDP의 공식 입장이 아님",pad,H-pad-(vert?44:6));
+    x.fillText("출처: "+srcName(ind)+(ind.src==="bf"?"(글로벌 소프트파워 지수), GMR 가공 · Brand Finance의 공식 입장이 아님":(ind.src==="undp"?"(인간개발보고서)":"(세계개발지표 WDI)")+", GMR 가공 · 세계은행·UNDP의 공식 입장이 아님"),pad,H-pad-(vert?44:6));
     x.textAlign="right";x.fillStyle="#17324a";x.font="800 "+(vert?30:26)+"px "+F;x.fillText("GMR · globalmarketradar.com/world",W-pad,H-pad-(vert?0:6));x.textAlign="left";
     cv.toBlob(function(b){var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="gmr-world-"+st.ind+"-"+st.year+".png";document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);});
   };

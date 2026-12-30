@@ -12,8 +12,8 @@ function g(i){return document.getElementById(i);}
 function fmtN(v,d){return Number(v).toLocaleString("ko-KR",{minimumFractionDigits:d,maximumFractionDigits:d});}
 function uT(u){u=u||"";return u?(/^[0-9]/.test(u)?" ("+u+" 단위)":" "+u):"";}
 function lblI(i){return i.name===i.tname?i.name:i.tname+" · "+i.name;}
-function srcN(i){return i.src==="undp"?"UNDP":LL("세계은행","World Bank");}
-function srcLong(i){return i.src==="undp"?LL("UNDP(인간개발보고서)","UNDP (Human Development Report)"):LL("세계은행(세계개발지표 WDI)","World Bank (World Development Indicators)");}
+function srcN(i){return i.src==="bf"?"Brand Finance":i.src==="undp"?"UNDP":LL("세계은행","World Bank");}
+function srcLong(i){return i.src==="bf"?LL("브랜드 파이낸스 글로벌 소프트파워 지수","Brand Finance Global Soft Power Index"):i.src==="undp"?LL("UNDP(인간개발보고서)","UNDP (Human Development Report)"):LL("세계은행(세계개발지표 WDI)","World Bank (World Development Indicators)");}
 function nm(iso){var c=IDX.countries[iso];if(!c)return"";if(st.lang==="en"){if(c.a2&&window.Intl&&Intl.DisplayNames){try{var q=new Intl.DisplayNames(["en"],{type:"region"}).of(c.a2.toUpperCase());if(q&&q!==c.a2.toUpperCase())return q;}catch(e){}}return c.en||c.ko;}return c.ko;}
 function FOC(){var f=st.focus;if(f==="none")return"";if(f&&f!=="auto")return f;return st.lang==="en"?"":"410";}
 function initFocus(h){var sl=g("foc");if(!sl)return;var ks=Object.keys(IDX.countries).sort(function(a,b){return IDX.countries[a].ko<IDX.countries[b].ko?-1:1;});
@@ -366,7 +366,7 @@ function setInd(id){
 }
 function onOpt(){warm(frame);}
 boot(function(){
-  var P=initPicker({onPick:setInd,filter:function(i){return i.y1-i.y0>=8;}});PK=P;
+  var P=initPicker({onPick:setInd,filter:function(i){return i.y1-i.y0>=8||i.src==="bf";}});PK=P;
   var h=hashP();applyCommon(h);
   if(h.top&&{8:1,10:1,12:1,15:1}[h.top]){st.N=Number(h.top);}g("top").value=String(st.N);
   g("top").onchange=function(){st.N=Number(this.value);resetState();warm(frame);};
@@ -462,7 +462,7 @@ function setInd(id){
 }
 boot(function(){
   g("dl").innerHTML=Object.keys(IDX.countries).map(function(k){return'<option value="'+IDX.countries[k].ko+'"></option>';}).join("");
-  var P=initPicker({onPick:setInd,filter:function(i){return i.y1-i.y0>=8;}});PK=P;
+  var P=initPicker({onPick:setInd,filter:function(i){return i.y1-i.y0>=8||i.src==="bf";}});PK=P;
   var h=hashP();applyCommon(h);
   if(h.isos){var l=h.isos.split(",").filter(function(i){return IDX.countries[i];}).slice(0,7);if(l.length)st.isos=l;}
   wirePlayer();renderChips();
@@ -616,8 +616,8 @@ const SPEED = `<div class="st-f"><label>재생 속도</label><select id="spd"><o
 const PLAYBAR = `<div class="st-bar"><button type="button" class="cr-btn" id="play">▶ 재생</button><button type="button" class="cr-btn o" id="rst">⏮ 처음으로</button><input type="range" id="sl" min="0" max="100" value="0" aria-label="연도"><b id="yl"></b><span id="dur" class="cr-dur"></span><button type="button" class="cr-btn o" id="save">📷 현재 화면 저장</button><button type="button" class="cr-btn" id="rec">🎬 영상 저장</button></div>`;
 const WARN = `<div class="cr-warn" id="warn">이 지표는 연도별 자료가 부족해서 만들 수 없습니다. 다른 지표를 골라 주세요.</div>`;
 const NOTE_VIDEO = `<p class="cr-note cr-vnote">영상 저장은 처음부터 끝까지 재생하면서 녹화합니다(크롬·엣지 권장). 최신 크롬에서는 MP4로, 그렇지 않으면 WebM으로 저장됩니다. WebM이 안 열리면 편집 프로그램이나 변환 사이트에서 MP4로 바꿔 쓰세요. 녹화 중에는 이 탭을 다른 탭으로 돌리지 마세요.</p>`;
-const SRC_PUB = `<p class="cr-note">출처: 세계은행(World Bank, 세계개발지표 WDI, CC BY 4.0), UNDP(인간개발보고서 자료, CC BY 3.0 IGO), 국기 그림은 flag-icons(MIT). 순위는 인구 100만 명 이상 나라끼리 값이 큰 순서로 센 것입니다. 순위·그래프는 GMR이 가공한 것으로 세계은행·UNDP의 공식 입장이 아닙니다.</p>`;
-const SRC = `<p class="cr-note">출처: 세계은행(World Bank, 세계개발지표 WDI, CC BY 4.0), UNDP(인간개발보고서 자료, CC BY 3.0 IGO), 국기 그림은 flag-icons(MIT). 이미지·영상에는 출처가 들어 있습니다. 영상·블로그·카드뉴스 등에 쓸 때 '출처: 세계은행·UNDP, GMR 가공'을 함께 적어 주세요. 순위·그래프는 GMR이 가공한 것으로 세계은행·UNDP의 공식 입장이 아닙니다.</p>`;
+const SRC_PUB = `<p class="cr-note">출처: 세계은행(World Bank, 세계개발지표 WDI, CC BY 4.0), UNDP(인간개발보고서 자료, CC BY 3.0 IGO), 국기 그림은 flag-icons(MIT). 소프트파워 지수는 브랜드 파이낸스(Brand Finance) 글로벌 소프트파워 지수 발표 점수입니다. 순위는 인구 100만 명 이상 나라끼리 값이 큰 순서로 센 것입니다. 순위·그래프는 GMR이 가공한 것으로 세계은행·UNDP의 공식 입장이 아닙니다.</p>`;
+const SRC = `<p class="cr-note">출처: 세계은행(World Bank, 세계개발지표 WDI, CC BY 4.0), UNDP(인간개발보고서 자료, CC BY 3.0 IGO), 국기 그림은 flag-icons(MIT). 소프트파워 지수는 브랜드 파이낸스(Brand Finance) 글로벌 소프트파워 지수 발표 점수입니다. 이미지·영상에는 출처가 들어 있습니다. 영상·블로그·카드뉴스 등에 쓸 때 '출처: 세계은행·UNDP, GMR 가공'을 함께 적어 주세요. 순위·그래프는 GMR이 가공한 것으로 세계은행·UNDP의 공식 입장이 아닙니다.</p>`;
 
 const TOOLNAME: Record<Tool, string> = { race: "순위 경주", bump: "순위 변화 선", motion: "움직이는 지도", compare: "비교 카드" };
 const TAGS: Record<string, string> = { econ: "돈·경제", pop: "인구·가족", life: "건강·교육·삶", green: "디지털·환경·안보" };
